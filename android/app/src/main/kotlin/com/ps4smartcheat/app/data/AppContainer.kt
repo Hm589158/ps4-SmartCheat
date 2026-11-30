@@ -27,6 +27,9 @@ import com.ps4smartcheat.core.watch.WatchRepository
 import com.ps4smartcheat.core.edit.MemoryEditor
 import com.ps4smartcheat.core.live.FreezeManager
 import com.ps4smartcheat.core.model.ForegroundApp
+import com.ps4smartcheat.core.scan.MemorySection
+import com.ps4smartcheat.core.scan.MemorySections
+import com.ps4smartcheat.core.scan.ScanRanges
 import com.ps4smartcheat.core.model.MemoryRegion
 import com.ps4smartcheat.core.model.ProcessEntry
 import com.ps4smartcheat.core.model.ProcessInfo
@@ -42,6 +45,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -179,6 +183,7 @@ class AppContainer(context: Context) {
         appScope.launch {
             scanner.lastStats.collect { st ->
                 if (st != null) saveSession()
+                if (st != null) autoSelectSections()
                 if (st != null) log.event(
                     EventLevel.INFO, EventCategory.SCAN, "scan step finished",
                     "backend" to st.backend.name, "mode" to st.mode.name, "ms" to st.durationMs, "results" to st.results,
@@ -294,6 +299,7 @@ class AppContainer(context: Context) {
         editor.forgetProcess(pid)
         _injections.value = _injections.value.filterNot { it.pid == pid } // its memory and code are gone
         libraryFlags.keys.removeAll { it.startsWith("$pid\u0000") }
+        setScanRanges(pid, null) // its addresses mean nothing for the next instance
         _selected.value = _selected.value?.takeIf { it.pid == pid }?.copy(exitedReason = "$name (pid $pid) exited") ?: _selected.value
         log.notify("$name (pid $pid) exited — its scan session was closed", EventCategory.PROCESS)
     }
@@ -555,6 +561,46 @@ class AppContainer(context: Context) {
         cheats.profiles.value.filter { it.processName == sel.name && (it.titleId == null || it.titleId == sel.titleId) }
             .flatMap { com.ps4smartcheat.core.asm.AppliedPatches.fromProfile(it, regions) } +
             _injections.value.filter { it.pid == sel.pid }.flatMap { com.ps4smartcheat.core.asm.AppliedPatches.of(it.name, it.injection) }
+
+    // ------------------------------------------------------------ memory sections
+
+    private val _scanRanges = MutableStateFlow<Map<Int, ScanRanges>>(emptyMap())
+    /** Memory sections the next first scan of each process is limited to; no entry = all sections. */
+    val scanRanges: StateFlow<Map<Int, ScanRanges>> = _scanRanges.asStateFlow()
+
+    fun setScanRanges(pid: Int, ranges: ScanRanges?) {
+        _scanRanges.update { if (ranges == null) it - pid else it + (pid to ranges) }
+    }
+
+    /** The section list of [sel]: the regions the scan filter accepts, split by the section-size setting. */
+    fun memorySections(sel: SelectedProcess): List<MemorySection> {
+        val s = settings.value
+        return MemorySections.split(s.regionFilter().select(sel.regions), s.sectionMiB.coerceAtLeast(0).toLong() shl 20)
+    }
+
+    /**
+     * After a scan that leaves 1..[MemorySections.AUTO_SELECT_MAX_RESULTS] results (the complete list), new scans of
+     * this game are limited to their sections and the neighbouring ones — the other values of the same object are
+     * almost always there. Shown in the scanner ("x of y sections") with a one-tap "All".
+     */
+    private fun autoSelectSections() {
+        if (!settings.value.autoSelectSections) return
+        val sel = _selected.value?.takeIf { !it.exited } ?: return
+        if (scanner.session.value?.pid != sel.pid) return
+        val r = scanner.results(sel.pid) ?: return
+        if (r.count !in 1..MemorySections.AUTO_SELECT_MAX_RESULTS || r.truncated) return
+        val sections = memorySections(sel)
+        val picked = MemorySections.around(sections, MemorySections.addresses(r), neighbours = 1)
+        if (picked.isEmpty()) return
+        val ranges = ScanRanges.ofSections(picked)
+        if (_scanRanges.value[sel.pid] == ranges) return
+        setScanRanges(sel.pid, ranges)
+        log.notify(
+            "New scans will search ${picked.size} of ${sections.size} memory sections, around the ${r.count} result(s). " +
+                "Scanner → Memory sections → All searches everything again.",
+            EventCategory.SCAN,
+        )
+    }
 
     fun updateRegions(regions: List<MemoryRegion>) {
         _selected.value = _selected.value?.copy(regions = regions)

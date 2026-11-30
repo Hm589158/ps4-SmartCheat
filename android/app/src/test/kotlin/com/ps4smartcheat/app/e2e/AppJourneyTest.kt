@@ -32,6 +32,7 @@ import com.ps4smartcheat.mockserver.DemoGame
 import com.ps4smartcheat.mockserver.MockPs4DebugServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -482,6 +483,50 @@ class AppJourneyTest {
         waitTag("result-$coins")
         waitText("Turbo Scan (PS4)") // ps4debug-NG compares "between" on the PS4 (inclusive, same result)
         shot("35_range_scan")
+    }
+
+    /**
+     * Memory sections: after the coins are found, new scans are limited to their section (the game's data); a second
+     * value of the same object is found there, a decoy with the same value in the heap is not. "All" lifts the limit.
+     */
+    @Test fun aNewScanSearchesTheSectionOfTheLastResult() {
+        val stamina = DemoGame.DATA_START + 0x128
+        val decoy = DemoGame.HEAP_START + 0x2000
+        server.pokeInt32(DemoGame.PID, stamina, 7777)
+        server.pokeInt32(DemoGame.PID, decoy, 7777)
+        connect()
+        waitText("eboot.bin (77)", timeoutMs = 20_000)
+        step("find the coins")
+        tab("Scanner")
+        waitTag("scanValue")
+        waitText("New scans search all ")
+        tag("scanValue").performTextInput("5000")
+        tag("firstScan").performClick()
+        waitText("Scan 1: ")
+        server.pokeInt32(DemoGame.PID, DemoGame.COINS_ADDRESS, 4200)
+        tag("scanValue").performTextClearance()
+        tag("scanValue").performTextInput("4200")
+        tag("nextScan").performClick()
+        waitText("Scan 2: 1 result")
+        step("sections of the result are selected")
+        waitText("New scans search 1 of 3 sections")
+        tag("sectionsToggle").performClick()
+        waitTag("section-0")
+        shot("37_memory_sections")
+        step("new scan in that section only")
+        tag("scanValue").performTextClearance()
+        tag("scanValue").performTextInput("7777")
+        tag("firstScan").performClick()
+        waitText("Scan 1: 1 result")
+        scrollTo("scannerList", "result-${Address.format(stamina)}")
+        waitTag("result-${Address.format(stamina)}")
+        assertFalse(exists("result-${Address.format(decoy)}"))
+        step("all sections again")
+        tag("scannerList").performScrollToNode(hasTestTag("sectionsAll"))
+        tag("sectionsAll").performClick()
+        waitText("New scans search all 3 sections")
+        tag("firstScan").performClick()
+        waitText("Scan 1: 2 results")
     }
 
     @Test fun pointerScanFindsChainThatFollowsMovingObject() {

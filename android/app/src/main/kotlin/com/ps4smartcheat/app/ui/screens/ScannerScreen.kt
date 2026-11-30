@@ -17,11 +17,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
@@ -38,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -52,7 +55,10 @@ import com.ps4smartcheat.app.ui.components.Selector
 import com.ps4smartcheat.app.ui.components.WarningBanner
 import com.ps4smartcheat.core.backend.ConnectionState
 import com.ps4smartcheat.core.scan.ScanBackendKind
+import com.ps4smartcheat.core.scan.MemorySection
+import com.ps4smartcheat.core.scan.MemorySections
 import com.ps4smartcheat.core.scan.ResultRow
+import com.ps4smartcheat.core.scan.ScanRanges
 import com.ps4smartcheat.core.scan.ScanMode
 import com.ps4smartcheat.core.scan.ScanStatus
 import com.ps4smartcheat.core.scan.ValueCodec
@@ -66,7 +72,11 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ScannerViewModel(private val c: AppContainer) : ViewModel() {
@@ -152,15 +162,73 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel() {
     fun setValue(v: String) { _value.value = v; _error.value = null }
     fun setValue2(v: String) { _value2.value = v; _error.value = null }
 
+    // ------------------------------------------------------------ memory sections
+
+    /** Section list of the selected game (scan filter + section size); rebuilt when either changes. */
+    val sections: StateFlow<List<MemorySection>> = combine(c.selectedProcess, c.settings) { sel, _ ->
+        sel?.takeIf { !it.exited }?.let(c::memorySections).orEmpty()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Ranges new scans of the selected game are limited to; null = all sections. */
+    val scanRanges: StateFlow<ScanRanges?> = combine(c.selectedProcess, c.scanRanges) { sel, map -> sel?.let { map[it.pid] } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val _sectionsOpen = MutableStateFlow(false)
+    val sectionsOpen = _sectionsOpen.asStateFlow()
+    fun toggleSectionsOpen() { _sectionsOpen.value = !_sectionsOpen.value }
+
+    /** Results (the local list) in each section. */
+    fun sectionCounts(list: List<MemorySection>): IntArray = MemorySections.counts(list, MemorySections.addresses(c.scanner.results()))
+
+    private fun setRanges(r: ScanRanges?) {
+        val pid = c.selectedProcess.value?.pid ?: return
+        val all = sections.value
+        // Everything selected is the same as no limit (also covers sections added to the map later).
+        c.setScanRanges(pid, r?.takeIf { sel -> all.isEmpty() || !all.all { sel.covers(it.start, it.end) } })
+        _error.value = null
+    }
+
+    fun selectAllSections() = setRanges(null)
+    fun selectNoSections() = setRanges(ScanRanges.NONE)
+    fun invertSections() {
+        val cur = scanRanges.value
+        setRanges(ScanRanges.ofSections(sections.value.filter { cur != null && !cur.covers(it.start, it.end) }))
+    }
+
+    /** Only the sections that hold results (the list fetched to the phone). */
+    fun selectSectionsWithResults() {
+        val list = sections.value
+        val counts = sectionCounts(list)
+        val picked = list.filter { counts[it.index] > 0 }
+        if (picked.isEmpty()) { _error.value = "No result lies in a listed section"; return }
+        setRanges(ScanRanges.ofSections(picked))
+    }
+
+    fun toggleSection(sec: MemorySection) {
+        val cur = scanRanges.value ?: ScanRanges.ofSections(sections.value)
+        setRanges(if (cur.covers(sec.start, sec.end)) cur.minus(sec.start, sec.end) else cur.plus(sec.start, sec.end))
+    }
+
+    /** Re-reads the memory map (the game may have allocated memory since it was selected). */
+    fun refreshSections() {
+        val sel = c.selectedProcess.value ?: return
+        viewModelScope.launch(c.guard) {
+            try { c.updateRegions(c.backend.getMemoryRegions(sel.pid)) } catch (e: Exception) { _error.value = "Could not read the memory map: ${e.message}" }
+        }
+    }
+
     fun firstScan() {
         val sel = c.selectedProcess.value ?: run { _error.value = "Select a process first"; return }
         val s = c.settings.value
+        val ranges = c.scanRanges.value[sel.pid]
+        if (ranges != null && ranges.isEmpty) { _error.value = "No memory section is selected: tick some, or All"; return }
         try {
-            c.scanner.firstScan(sel.pid, sel.name, _type.value, _firstMode.value, _value.value, s.regionFilter(), s.scanOptions(), valueText2 = _value2.value)
+            c.scanner.firstScan(sel.pid, sel.name, _type.value, _firstMode.value, _value.value, s.regionFilter(), s.scanOptions(), valueText2 = _value2.value, ranges = ranges)
             _rows.value = emptyList()
             // Keep refining with the same kind of compare (e.g. "Value between") unless the user picks another.
             if (_firstMode.value in ScanMode.NEXT_SCAN_MODES) _nextMode.value = _firstMode.value
-            c.log.info("First scan ${_type.value.label} ${_firstMode.value.label} '${_value.value}'" + (if (_firstMode.value.needsSecondValue) "..'${_value2.value}'" else "") + " in ${sel.name}")
+            c.log.info("First scan ${_type.value.label} ${_firstMode.value.label} '${_value.value}'" + (if (_firstMode.value.needsSecondValue) "..'${_value2.value}'" else "") + " in ${sel.name}" +
+                (ranges?.let { " (${formatBytes(it.totalBytes)} of selected memory sections)" } ?: ""))
         } catch (e: IllegalArgumentException) {
             _error.value = e.message
         } catch (e: IllegalStateException) {
@@ -237,6 +305,9 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
     val stats by vm.stats.collectAsStateWithLifecycle()
     val live by vm.live.collectAsStateWithLifecycle()
     val resumable by vm.resumable.collectAsStateWithLifecycle()
+    val sectionList by vm.sections.collectAsStateWithLifecycle()
+    val ranges by vm.scanRanges.collectAsStateWithLifecycle()
+    val sectionsOpen by vm.sectionsOpen.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) vm.exportCsv(resolver, uri)
@@ -306,7 +377,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                                 label = { Text("To") }, keyboardOptions = kb, modifier = Modifier.weight(1f).testTag("scanValue2"),
                             )
                         }
-                        Text("Inclusive range. Range scans are compared on Android.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Inclusive range.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         OutlinedTextField(
                             value = value, onValueChange = vm::setValue, singleLine = true, enabled = !running,
@@ -369,6 +440,9 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                 }
             }
         }
+        if (selected != null && selected?.exited != true) {
+            memorySectionItems(vm, sectionList, ranges, sectionsOpen, running, connected)
+        }
         val s = session
         if (hasSession && s != null) {
             item {
@@ -406,6 +480,68 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                     ResultRowView(row, vm.describe(row.address), onAdd = { vm.addToList(row) }) { onEdit(row.address, row.type) }
                     HorizontalDivider()
                 }
+            }
+        }
+    }
+}
+
+/**
+ * "Memory sections" card: what new scans search (all, or the ticked sections), with All / None / With results / Invert
+ * and, when opened, one row per section (checkbox, region, address range, size, results in it).
+ */
+private fun LazyListScope.memorySectionItems(
+    vm: ScannerViewModel, list: List<MemorySection>, ranges: ScanRanges?, open: Boolean, running: Boolean, connected: Boolean,
+) {
+    val total = list.sumOf { it.size }
+    val picked = if (ranges == null) list else list.filter { ranges.overlaps(it.start, it.end) }
+    item(key = "sectionsCard") {
+        SectionCard("Memory sections") {
+            Text(
+                if (ranges == null) "New scans search all ${list.size} sections (${formatBytes(total)})."
+                else "New scans search ${picked.size} of ${list.size} sections (${formatBytes(ranges.clip(list.map { it.region }.distinct()).sumOf { it.size })}).",
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (ranges == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.testTag("sectionsSummary"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = vm::selectAllSections, enabled = !running && ranges != null, modifier = Modifier.testTag("sectionsAll")) { Text("All") }
+                TextButton(onClick = vm::selectSectionsWithResults, enabled = !running, modifier = Modifier.testTag("sectionsResults")) { Text("With results") }
+                TextButton(onClick = vm::toggleSectionsOpen, modifier = Modifier.testTag("sectionsToggle")) { Text(if (open) "Hide list" else "Choose…") }
+            }
+            if (open) {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = vm::selectNoSections, enabled = !running, modifier = Modifier.testTag("sectionsNone")) { Text("None") }
+                    TextButton(onClick = vm::invertSections, enabled = !running, modifier = Modifier.testTag("sectionsInvert")) { Text("Invert") }
+                    TextButton(onClick = vm::refreshSections, enabled = !running && connected) { Text("Re-read map") }
+                }
+                Text(
+                    "Values of the same object (health, stamina, mana…) are usually close together: after finding one, search the next " +
+                        "in its section. Section size: Settings → Scanning.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+    if (open) {
+        // Counts follow the current results: this list is rebuilt whenever the screen recomposes (new scan step).
+        val counts = vm.sectionCounts(list)
+        items(list, key = { "section-${it.index}-${it.start}" }) { sec ->
+            val checked = ranges?.covers(sec.start, sec.end) ?: true
+            Row(
+                Modifier.fillMaxWidth().clickable(enabled = !running) { vm.toggleSection(sec) }.testTag("section-${sec.index}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(checked = checked, onCheckedChange = { vm.toggleSection(sec) }, enabled = !running)
+                Column(Modifier.weight(1f)) {
+                    Text(sec.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        "${Address.format(sec.start)} – ${Address.format(sec.end)} · ${formatBytes(sec.size)}",
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                val n = counts.getOrElse(sec.index) { 0 }
+                if (n > 0) Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
             }
         }
     }

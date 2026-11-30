@@ -176,6 +176,14 @@ fun SettingsScreen(onDiagnostics: () -> Unit = {}, onHelp: () -> Unit = {}) {
                 NumberField("Results per page", s.pageSize, 10..200) { v -> vm.update { it.copy(pageSize = v) } }
                 NumberField("Read chunk KiB", s.chunkKb, 4..4096) { v -> vm.update { it.copy(chunkKb = v) } }
                 NumberField("Skip regions larger than MiB (0 = no limit)", s.maxRegionMiB, 0..65_536) { v -> vm.update { it.copy(maxRegionMiB = v) } }
+                Selector(
+                    "Memory section size", com.ps4smartcheat.core.scan.MemorySections.PART_SIZES_MIB, s.sectionMiB,
+                    { if (it == 0) "Whole regions" else "$it MiB" }, { v -> vm.update { it.copy(sectionMiB = v) } },
+                )
+                LabeledSwitch(
+                    "Search near the last results", s.autoSelectSections, { v -> vm.update { it.copy(autoSelectSections = v) } },
+                    "When a scan leaves 1–${com.ps4smartcheat.core.scan.MemorySections.AUTO_SELECT_MAX_RESULTS} results, new scans search only their memory sections and the neighbouring ones (Scanner → Memory sections).",
+                )
                 NumberField("Live refresh interval ms", s.monitorIntervalMs, 250..10_000) { v -> vm.update { it.copy(monitorIntervalMs = v) } }
                 LabeledSwitch(
                     "Turbo page-table aliasing reads", s.turboAliasing, { v -> vm.update { it.copy(turboAliasing = v) } },

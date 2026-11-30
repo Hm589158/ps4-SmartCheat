@@ -40,6 +40,10 @@ data class AppSettings(
     val maxRegionMiB: Int = 0,
     /** Select the running game automatically after connecting / when it restarts. */
     val autoSelectGame: Boolean = true,
+    /** Memory sections: regions larger than this are split into parts of this size (MiB; 0 = whole regions). */
+    val sectionMiB: Int = com.ps4smartcheat.core.scan.MemorySections.DEFAULT_PART_MIB,
+    /** When a scan leaves a few results, limit new scans to their memory sections (and the neighbouring ones). */
+    val autoSelectSections: Boolean = true,
     /** Show a notification on the PS4 when a cheat is switched ON/OFF (ps4debug-NG). */
     val ps4Notifications: Boolean = false,
 ) {
@@ -106,6 +110,8 @@ class SettingsStore(context: Context) {
             maxRegionMiB = prefs.getInt("maxRegionMiB", d.maxRegionMiB),
             autoSelectGame = prefs.getBoolean("autoSelectGame", d.autoSelectGame),
             ps4Notifications = prefs.getBoolean("ps4Notifications", d.ps4Notifications),
+            sectionMiB = prefs.getInt("sectionMiB", d.sectionMiB),
+            autoSelectSections = prefs.getBoolean("autoSelectSections", d.autoSelectSections),
         )
     }
 
@@ -134,6 +140,8 @@ class SettingsStore(context: Context) {
             .putInt("maxRegionMiB", s.maxRegionMiB)
             .putBoolean("autoSelectGame", s.autoSelectGame)
             .putBoolean("ps4Notifications", s.ps4Notifications)
+            .putInt("sectionMiB", s.sectionMiB)
+            .putBoolean("autoSelectSections", s.autoSelectSections)
             .apply()
     }
 }
