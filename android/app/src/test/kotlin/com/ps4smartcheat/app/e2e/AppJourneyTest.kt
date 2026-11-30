@@ -511,8 +511,10 @@ class AppJourneyTest {
         step("sections of the result are selected")
         waitText("New scans search 1 of 3 sections")
         tag("sectionsToggle").performClick()
+        scrollTo("scannerList", "section-0")
         waitTag("section-0")
         shot("37_memory_sections")
+        tag("scannerList").performScrollToNode(hasTestTag("sectionsToggle"))
         tag("sectionsToggle").performClick() // close the list again: the results follow the card
         step("new scan in that section only")
         tag("scanValue").performTextClearance()
