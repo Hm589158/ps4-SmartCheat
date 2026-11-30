@@ -2,6 +2,23 @@
 
 All hardware-related items remain **unverified on a real PS4** unless stated otherwise.
 
+## 1.0.15
+
+### Memory sections
+- The scanner splits the game's memory into **sections** (the regions it scans, large ones cut into parts: whole
+  regions, 4, 16, 64 or 256 MiB — Settings → Scanning). A new card shows what new scans search — all sections, or
+  "x of y" — with **All / With results / None / Invert** and a list with a checkbox, address range, size and the number
+  of results per section.
+- **Search near the last results** (on by default): when a scan leaves 1–20 results, new scans of that game search only
+  their sections and the neighbouring ones. The values of one object (health, stamina, mana…) are usually stored
+  together, so the next value is found in a fraction of the memory, with far fewer false matches. The card says when
+  scans are limited; **All** searches everything again.
+- Works with every scan method: Turbo Scan and the unknown-value snapshot on the PS4 receive only the selected parts;
+  the Android scan reads only them. Selected sections next to each other are searched as one range, so a value on the
+  border between them is still found. No ps4debug-NG change is needed.
+
+Tested against the simulated server; not yet measured on a PS4.
+
 ## 1.0.14
 
 Uses ps4debug-NG features the app did not use yet (checked in its source, commit 14ce736). Commands newer than the

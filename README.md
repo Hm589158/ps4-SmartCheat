@@ -120,6 +120,8 @@ You can also build it from source with the project's `build.sh`, which produces 
   the phone ([benchmark](docs/PERFORMANCE.md)). Float/Double searches and *unknown initial value* (a snapshot kept on
   the PS4) run there too, with the same results as the phone
 - Writes are read back and checked **on the PS4** itself, and several values go in one request
+- **Memory sections:** after a value is found, new scans search only its part of the memory (and the parts next to
+  it) — the other values of the same object are usually there. Choose sections yourself or tap **All**
 - Int8 – Int64, Float, Double · exact, bigger/smaller, between, unknown initial, increased/decreased (by),
   changed/unchanged
 - Byte-pattern (AOB, `??` wildcards) and text search

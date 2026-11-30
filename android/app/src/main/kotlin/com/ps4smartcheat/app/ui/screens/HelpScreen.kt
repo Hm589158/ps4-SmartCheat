@@ -42,6 +42,7 @@ private val sections = listOf(
             "Scanner → type and value as shown in the game (e.g. ammo 30) → First scan.",
             "Change the value in the game (fire once), enter the new value → Next scan. Repeat until a few results remain.",
             "Unknown value? First scan \"Unknown initial value\", then Increased/Decreased/Changed. Health bars: try Float with \"Value between\".",
+            "Found health? Stamina and mana are usually stored next to it: after a scan leaves a few results, new scans search only their memory sections (Scanner → Memory sections; \"All\" searches everything).",
         ),
     ),
     HelpSection(

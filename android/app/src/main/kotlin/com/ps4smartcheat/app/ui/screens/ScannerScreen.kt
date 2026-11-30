@@ -165,7 +165,7 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel() {
     // ------------------------------------------------------------ memory sections
 
     /** Section list of the selected game (scan filter + section size); rebuilt when either changes. */
-    val sections: StateFlow<List<MemorySection>> = combine(c.selectedProcess, c.settings) { sel, _ ->
+    val sections: StateFlow<List<MemorySection>> = combine(c.selectedProcess, c.settings.settings) { sel, _ ->
         sel?.takeIf { !it.exited }?.let(c::memorySections).orEmpty()
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
