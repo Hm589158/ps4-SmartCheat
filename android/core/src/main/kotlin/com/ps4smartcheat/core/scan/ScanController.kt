@@ -168,12 +168,17 @@ class ScanController(
         filter: RegionFilter = RegionFilter(),
         options: ScanOptions = ScanOptions(),
         valueText2: String? = null,
+        /** Limit the scan to these addresses (the selected memory sections); null = every region [filter] accepts. */
+        ranges: ScanRanges? = null,
     ): Job {
         require(mode in ScanMode.FIRST_SCAN_MODES) { "${mode.label} cannot be used for a first scan" }
+        require(ranges == null || !ranges.isEmpty) { "No memory section is selected" }
         val matcher = matcherFor(type, mode, valueText, valueText2)
         return launchStep(mode) {
-            val regions = filter.select(backend.getMemoryRegions(pid))
-            if (regions.isEmpty()) throw IllegalStateException("No memory regions match the region filter for pid $pid")
+            val all = filter.select(backend.getMemoryRegions(pid))
+            if (all.isEmpty()) throw IllegalStateException("No memory regions match the region filter for pid $pid")
+            val regions = ranges?.clip(all) ?: all
+            if (regions.isEmpty()) throw IllegalStateException("The selected memory sections are no longer mapped in pid $pid: select others or all")
             val session = Session(pid, processName, type, options, filter)
             val fallbacks = ArrayList<String>()
             val total = regions.sumOf { it.size }
