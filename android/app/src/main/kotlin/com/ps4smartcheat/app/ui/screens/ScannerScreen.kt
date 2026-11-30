@@ -529,7 +529,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
 }
 
 /** Rows the open section list shows. */
-enum class SectionFilter(val label: String) { ALL("All"), SELECTED("Selected"), RESULTS("With results") }
+enum class SectionFilter(val label: String) { ALL("Show all"), SELECTED("Selected"), RESULTS("With results") }
 
 /** Results per section ([counts] by section index), out of [total] local results; [complete] = the local list is all of them. */
 class SectionCounts(val counts: IntArray, val total: Int, val complete: Boolean) {
@@ -601,9 +601,9 @@ private fun LazyListScope.memorySectionItems(
                         FilterChip(selected = filter == f, onClick = { vm.setSectionFilter(f) }, label = { Text(f.label) }, modifier = Modifier.testTag("sectionFilter-${f.name}"))
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = vm::selectAllSections, enabled = !running && limited) { Text("All") }
-                    TextButton(onClick = vm::selectNoSections, enabled = !running, modifier = Modifier.testTag("sectionsNone")) { Text("None") }
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    TextButton(onClick = vm::selectAllSections, enabled = !running && limited) { Text("Select all") }
+                    TextButton(onClick = vm::selectNoSections, enabled = !running, modifier = Modifier.testTag("sectionsNone")) { Text("Select none") }
                     TextButton(onClick = vm::invertSections, enabled = !running, modifier = Modifier.testTag("sectionsInvert")) { Text("Invert") }
                     TextButton(onClick = vm::refreshSections, enabled = !running && connected) { Text("Re-read map") }
                 }
