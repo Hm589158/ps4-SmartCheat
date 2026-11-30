@@ -140,6 +140,22 @@ object MemorySections {
         return out
     }
 
+    /**
+     * The selection "search near the last results" makes after a scan, or null when it should not change anything:
+     * only while new scans search everything ([current] null — a selection the user made, or an earlier automatic one,
+     * is never widened or replaced), when [results] is the complete list of 1..[AUTO_SELECT_MAX_RESULTS] addresses, and
+     * when every one of them lies in a listed section (otherwise the list is out of date and a result would be left out).
+     */
+    fun autoSelection(sections: List<MemorySection>, results: ScanResults?, current: ScanRanges?, neighbours: Int = 1): ScanRanges? {
+        if (current != null || results == null || results.truncated) return null
+        if (results.count !in 1..AUTO_SELECT_MAX_RESULTS) return null
+        val addrs = addresses(results).toList()
+        if (addrs.any { indexOf(sections, it) == null }) return null
+        val picked = around(sections, addrs.asSequence(), neighbours)
+        if (picked.isEmpty() || picked.size == sections.size) return null
+        return ScanRanges.ofSections(picked)
+    }
+
     /** The addresses of the local result list (Turbo: the fetched part). */
     fun addresses(results: ScanResults?): Sequence<Long> =
         if (results == null) emptySequence() else (0 until results.count).asSequence().map { results.address(it) }

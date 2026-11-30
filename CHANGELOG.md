@@ -2,6 +2,30 @@
 
 All hardware-related items remain **unverified on a real PS4** unless stated otherwise.
 
+## 1.0.16
+
+### Memory sections: fixes from a review
+- **Smoother scanner:** result counts per section were recomputed on every redraw (each key typed in the value field)
+  over up to a million results; they are now computed in the background, once per scan step.
+- **New memory is not missed:** the section list was built from the memory map read when the game was selected, so
+  memory the game allocated later was missing and a result there could be left out of the automatic selection. The
+  list now follows the map each scan reads (no extra request), and the automatic selection is skipped if any result
+  lies outside the listed sections.
+- **Your choice is kept:** "search near the last results" only narrows a search over all memory. A selection you made
+  (or an earlier automatic one) is never replaced or widened by it.
+- A section only partly selected (after changing the section size or re-reading the map) shows a half-ticked box,
+  and the summary counts the same sections the boxes show.
+- When Turbo Scan keeps more results on the PS4 than were fetched, the card says the counts are from the fetched ones.
+
+### Look
+- Status strip: "New scans search all memory" or "… search 3 of 120 sections" (48 MiB of 2.1 GiB) with an **All**
+  button when limited; a map bar shows the sections in address order, the searched ones filled and the ones holding
+  results marked.
+- The list has filters (All / Selected / With results), the section size can be changed in the card, sections with
+  results are highlighted with their count, and the scan line shows how much memory was scanned.
+
+Tested against the simulated server; not yet measured on a PS4.
+
 ## 1.0.15
 
 ### Memory sections

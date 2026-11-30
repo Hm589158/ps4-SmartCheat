@@ -9,6 +9,31 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.triStateToggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Surface
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.state.ToggleableState
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,7 +48,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.HorizontalDivider
@@ -177,8 +201,22 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel() {
     val sectionsOpen = _sectionsOpen.asStateFlow()
     fun toggleSectionsOpen() { _sectionsOpen.value = !_sectionsOpen.value }
 
-    /** Results (the local list) in each section. */
-    fun sectionCounts(list: List<MemorySection>): IntArray = MemorySections.counts(list, MemorySections.addresses(c.scanner.results()))
+    private val _sectionFilter = MutableStateFlow(SectionFilter.ALL)
+    /** Which rows the open section list shows (a big heap can be hundreds of sections). */
+    val sectionFilter = _sectionFilter.asStateFlow()
+    fun setSectionFilter(f: SectionFilter) { _sectionFilter.value = f }
+
+    /**
+     * Results in each section, recomputed off the main thread only when the section list or the scan session changes
+     * (not on every recomposition: the local list can hold a million results).
+     */
+    val sectionCounts: StateFlow<SectionCounts> = combine(sections, c.scanner.session) { list, _ ->
+        val r = c.scanner.results()
+        SectionCounts(MemorySections.counts(list, MemorySections.addresses(r)), r?.count ?: 0, r == null || !r.truncated)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.Eagerly, SectionCounts.EMPTY)
+
+    fun setSectionSize(mib: Int) = c.settings.update { it.copy(sectionMiB = mib) }
+    val sectionMiB: StateFlow<Int> = c.settings.settings.map { it.sectionMiB }.stateIn(viewModelScope, SharingStarted.Eagerly, c.settings.value.sectionMiB)
 
     private fun setRanges(r: ScanRanges?) {
         val pid = c.selectedProcess.value?.pid ?: return
@@ -198,12 +236,13 @@ class ScannerViewModel(private val c: AppContainer) : ViewModel() {
     /** Only the sections that hold results (the list fetched to the phone). */
     fun selectSectionsWithResults() {
         val list = sections.value
-        val counts = sectionCounts(list)
-        val picked = list.filter { counts[it.index] > 0 }
+        val counts = sectionCounts.value.counts
+        val picked = list.filter { counts.getOrElse(it.index) { 0 } > 0 }
         if (picked.isEmpty()) { _error.value = "No result lies in a listed section"; return }
         setRanges(ScanRanges.ofSections(picked))
     }
 
+    /** Ticked → unticked; unticked or partly selected (after a size or map change) → ticked. */
     fun toggleSection(sec: MemorySection) {
         val cur = scanRanges.value ?: ScanRanges.ofSections(sections.value)
         setRanges(if (cur.covers(sec.start, sec.end)) cur.minus(sec.start, sec.end) else cur.plus(sec.start, sec.end))
@@ -308,6 +347,9 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
     val sectionList by vm.sections.collectAsStateWithLifecycle()
     val ranges by vm.scanRanges.collectAsStateWithLifecycle()
     val sectionsOpen by vm.sectionsOpen.collectAsStateWithLifecycle()
+    val sectionCounts by vm.sectionCounts.collectAsStateWithLifecycle()
+    val sectionFilter by vm.sectionFilter.collectAsStateWithLifecycle()
+    val sectionMiB by vm.sectionMiB.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
     val csvLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
         if (uri != null) vm.exportCsv(resolver, uri)
@@ -426,7 +468,8 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                         if (!hasSession) Text(st.message, style = MaterialTheme.typography.bodySmall)
                         stats?.let { ss ->
                             Text(
-                                "${ss.backend.label} · ${formatMs(ss.durationMs)}" + (ss.mibPerSecond?.let { " · %.1f MiB/s".format(it) } ?: "") +
+                                "${ss.backend.label} · ${formatMs(ss.durationMs)}" + (if (ss.scannedBytes > 0) " · scanned ${formatBytes(ss.scannedBytes)}" else "") +
+                                    (ss.mibPerSecond?.let { " · %.1f MiB/s".format(it) } ?: "") +
                                     " · net ${formatBytes(ss.traffic.total)}",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -441,7 +484,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
             }
         }
         if (selected != null && selected?.exited != true) {
-            memorySectionItems(vm, sectionList, ranges, sectionsOpen, running, connected)
+            memorySectionItems(vm, sectionList, ranges, sectionCounts, sectionFilter, sectionMiB, sectionsOpen, running, connected)
         }
         val s = session
         if (hasSession && s != null) {
@@ -485,64 +528,178 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
     }
 }
 
+/** Rows the open section list shows. */
+enum class SectionFilter(val label: String) { ALL("All"), SELECTED("Selected"), RESULTS("With results") }
+
+/** Results per section ([counts] by section index), out of [total] local results; [complete] = the local list is all of them. */
+class SectionCounts(val counts: IntArray, val total: Int, val complete: Boolean) {
+    operator fun get(i: Int) = counts.getOrElse(i) { 0 }
+    companion object { val EMPTY = SectionCounts(IntArray(0), 0, true) }
+}
+
+private fun ScanRanges?.stateOf(sec: MemorySection): ToggleableState = when {
+    this == null || covers(sec.start, sec.end) -> ToggleableState.On
+    overlaps(sec.start, sec.end) -> ToggleableState.Indeterminate
+    else -> ToggleableState.Off
+}
+
 /**
- * "Memory sections" card: what new scans search (all, or the ticked sections), with All / None / With results / Invert
- * and, when opened, one row per section (checkbox, region, address range, size, results in it).
+ * "Memory sections" card: where new scans search (all memory, or the ticked sections) with a map bar, "All" when
+ * limited, "With results", and an optional list (filter, None / Invert, section size, one row per section).
  */
 private fun LazyListScope.memorySectionItems(
-    vm: ScannerViewModel, list: List<MemorySection>, ranges: ScanRanges?, open: Boolean, running: Boolean, connected: Boolean,
+    vm: ScannerViewModel, list: List<MemorySection>, ranges: ScanRanges?, counts: SectionCounts, filter: SectionFilter,
+    sectionMiB: Int, open: Boolean, running: Boolean, connected: Boolean,
 ) {
     val total = list.sumOf { it.size }
-    val picked = if (ranges == null) list else list.filter { ranges.overlaps(it.start, it.end) }
+    val states = list.map { ranges.stateOf(it) }
+    val picked = states.count { it != ToggleableState.Off }
+    val pickedBytes = ranges?.clip(list.map { it.region }.distinct())?.sumOf { it.size } ?: total
+    val withResults = list.count { counts[it.index] > 0 }
     item(key = "sectionsCard") {
         SectionCard("Memory sections") {
-            Text(
-                if (ranges == null) "New scans search all ${list.size} sections (${formatBytes(total)})."
-                else "New scans search ${picked.size} of ${list.size} sections (${formatBytes(ranges.clip(list.map { it.region }.distinct()).sumOf { it.size })}).",
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (ranges == null) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.testTag("sectionsSummary"),
-            )
+            val limited = ranges != null
+            val cs = MaterialTheme.colorScheme
+            Surface(
+                color = if (limited) cs.tertiaryContainer else cs.surfaceVariant,
+                contentColor = if (limited) cs.onTertiaryContainer else cs.onSurfaceVariant,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (limited) Icons.Filled.Place else Icons.Filled.Search, contentDescription = null)
+                    Column(Modifier.weight(1f).padding(start = 12.dp).testTag("sectionsSummary")) {
+                        Text(
+                            if (!limited) "New scans search all memory" else "New scans search $picked of ${list.size} sections",
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                        Text(
+                            if (!limited) "${list.size} sections · ${formatBytes(total)}"
+                            else "${formatBytes(pickedBytes)} of ${formatBytes(total)}" + if (pickedBytes == 0L) " — nothing to search" else "",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    if (limited) {
+                        FilledTonalButton(onClick = vm::selectAllSections, enabled = !running, modifier = Modifier.testTag("sectionsAll")) { Text("All") }
+                    }
+                }
+            }
+            if (list.isNotEmpty()) MemoryBar(list, states, counts, Modifier.fillMaxWidth().padding(vertical = 4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = vm::selectAllSections, enabled = !running && ranges != null, modifier = Modifier.testTag("sectionsAll")) { Text("All") }
-                TextButton(onClick = vm::selectSectionsWithResults, enabled = !running, modifier = Modifier.testTag("sectionsResults")) { Text("With results") }
-                TextButton(onClick = vm::toggleSectionsOpen, modifier = Modifier.testTag("sectionsToggle")) { Text(if (open) "Hide list" else "Choose…") }
+                TextButton(onClick = vm::selectSectionsWithResults, enabled = !running && withResults > 0, modifier = Modifier.testTag("sectionsResults")) {
+                    Text(if (withResults > 0) "Only sections with results ($withResults)" else "Only sections with results")
+                }
+                Spacer(Modifier.weight(1f))
+                TextButton(onClick = vm::toggleSectionsOpen, modifier = Modifier.testTag("sectionsToggle")) {
+                    Text(if (open) "Hide list" else "Choose…")
+                    Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)
+                }
             }
             if (open) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    SectionFilter.entries.forEach { f ->
+                        FilterChip(selected = filter == f, onClick = { vm.setSectionFilter(f) }, label = { Text(f.label) }, modifier = Modifier.testTag("sectionFilter-${f.name}"))
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = vm::selectAllSections, enabled = !running && limited) { Text("All") }
                     TextButton(onClick = vm::selectNoSections, enabled = !running, modifier = Modifier.testTag("sectionsNone")) { Text("None") }
                     TextButton(onClick = vm::invertSections, enabled = !running, modifier = Modifier.testTag("sectionsInvert")) { Text("Invert") }
                     TextButton(onClick = vm::refreshSections, enabled = !running && connected) { Text("Re-read map") }
                 }
+                Selector(
+                    "Section size", MemorySections.PART_SIZES_MIB, sectionMiB, { if (it == 0) "Whole regions" else "$it MiB" },
+                    vm::setSectionSize, Modifier.fillMaxWidth(), enabled = !running,
+                )
+                if (!counts.complete && counts.total > 0) {
+                    Text(
+                        "Result counts are from the ${counts.total} results fetched to the phone; the PS4 holds more.",
+                        style = MaterialTheme.typography.bodySmall, color = cs.tertiary,
+                    )
+                }
                 Text(
-                    "Values of the same object (health, stamina, mana…) are usually close together: after finding one, search the next " +
-                        "in its section. Section size: Settings → Scanning.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    "Values of one object (health, stamina, mana…) are usually stored together: after finding one, search the " +
+                        "next in its section. Tick sections to search only them.",
+                    style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant,
                 )
             }
         }
     }
     if (open) {
-        // Counts follow the current results: this list is rebuilt whenever the screen recomposes (new scan step).
-        val counts = vm.sectionCounts(list)
-        items(list, key = { "section-${it.index}-${it.start}" }) { sec ->
-            val checked = ranges?.covers(sec.start, sec.end) ?: true
-            Row(
-                Modifier.fillMaxWidth().clickable(enabled = !running) { vm.toggleSection(sec) }.testTag("section-${sec.index}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = checked, onCheckedChange = { vm.toggleSection(sec) }, enabled = !running)
-                Column(Modifier.weight(1f)) {
-                    Text(sec.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        "${Address.format(sec.start)} – ${Address.format(sec.end)} · ${formatBytes(sec.size)}",
-                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                val n = counts.getOrElse(sec.index) { 0 }
-                if (n > 0) Text("$n", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(end = 8.dp))
+        val shown = list.filter {
+            when (filter) {
+                SectionFilter.ALL -> true
+                SectionFilter.SELECTED -> states[it.index] != ToggleableState.Off
+                SectionFilter.RESULTS -> counts[it.index] > 0
             }
+        }
+        if (shown.isEmpty()) {
+            item(key = "sectionsEmpty") {
+                Text(
+                    if (filter == SectionFilter.RESULTS) "No section holds a result yet." else "No section is selected.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
+            }
+        }
+        items(shown, key = { "section-${it.index}-${it.start}" }) { sec ->
+            SectionRow(sec, states[sec.index], counts[sec.index], enabled = !running) { vm.toggleSection(sec) }
+        }
+    }
+}
+
+@Composable
+private fun SectionRow(sec: MemorySection, state: ToggleableState, count: Int, enabled: Boolean, onToggle: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth()
+            .background(if (count > 0) cs.primaryContainer.copy(alpha = 0.35f) else Color.Transparent, RoundedCornerShape(8.dp))
+            .triStateToggleable(state = state, enabled = enabled, role = Role.Checkbox, onClick = onToggle)
+            .padding(vertical = 2.dp)
+            .testTag("section-${sec.index}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TriStateCheckbox(state = state, onClick = null, enabled = enabled)
+        Column(Modifier.weight(1f)) {
+            Text(sec.label, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                "${Address.format(sec.start)} – ${Address.format(sec.end)} · ${formatBytes(sec.size)}",
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (count > 0) {
+            Surface(color = cs.primary, contentColor = cs.onPrimary, shape = RoundedCornerShape(50), modifier = Modifier.padding(end = 8.dp)) {
+                Text(if (count > 999) "999+" else "$count", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
+            }
+        }
+    }
+}
+
+/**
+ * The sections side by side in address order (equal widths: the order and the selection matter here, not the sizes):
+ * searched ones filled, partly searched ones half-filled, sections holding results marked underneath.
+ */
+@Composable
+private fun MemoryBar(list: List<MemorySection>, states: List<ToggleableState>, counts: SectionCounts, modifier: Modifier) {
+    val cs = MaterialTheme.colorScheme
+    val on = cs.primary
+    val off = cs.surfaceVariant
+    val hit = cs.tertiary
+    val searched = states.count { it != ToggleableState.Off }
+    Canvas(modifier.height(18.dp).semantics { contentDescription = "Memory map: $searched of ${list.size} sections searched" }) {
+        val w = size.width / list.size
+        val barH = size.height * 0.62f
+        val gap = if (w > 4f) 1.5f else 0f
+        list.forEachIndexed { i, _ ->
+            val x = i * w
+            val color = when (states[i]) {
+                ToggleableState.On -> on
+                ToggleableState.Indeterminate -> on.copy(alpha = 0.45f)
+                ToggleableState.Off -> off
+            }
+            drawRect(color, topLeft = Offset(x, 0f), size = Size((w - gap).coerceAtLeast(0.5f), barH))
+            if (counts[i] > 0) drawRect(hit, topLeft = Offset(x, barH + 2f), size = Size((w - gap).coerceAtLeast(2f), size.height - barH - 2f))
         }
     }
 }

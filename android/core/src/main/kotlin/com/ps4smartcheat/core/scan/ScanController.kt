@@ -175,7 +175,9 @@ class ScanController(
         require(ranges == null || !ranges.isEmpty) { "No memory section is selected" }
         val matcher = matcherFor(type, mode, valueText, valueText2)
         return launchStep(mode) {
-            val all = filter.select(backend.getMemoryRegions(pid))
+            val map = backend.getMemoryRegions(pid)
+            lastMaps[pid] = map
+            val all = filter.select(map)
             if (all.isEmpty()) throw IllegalStateException("No memory regions match the region filter for pid $pid")
             val regions = ranges?.clip(all) ?: all
             if (regions.isEmpty()) throw IllegalStateException("The selected memory sections are no longer mapped in pid $pid: select others or all")
@@ -277,6 +279,7 @@ class ScanController(
         val matcher = matcherFor(session.type, mode, valueText, valueText2)
         return launchStep(mode) {
             val current = backend.getMemoryRegions(pid)
+            lastMaps[pid] = current
             val snap = session.snapshot
             val fallbacks = ArrayList<String>()
             val candidates = session.results?.count?.toLong() ?: snap?.candidateCount ?: 0L
@@ -469,6 +472,11 @@ class ScanController(
     }
 
     fun results(pid: Int = activePid ?: -1): ScanResults? = sessions[pid]?.results
+
+    private val lastMaps = java.util.concurrent.ConcurrentHashMap<Int, List<MemoryRegion>>()
+
+    /** The memory map the last scan step of [pid] read (no extra request: callers refresh their copy from it). */
+    fun lastMemoryMap(pid: Int): List<MemoryRegion>? = lastMaps[pid]
 
     /** Frees the PS4-side Turbo buffer when the owning session goes away. */
     private fun releaseTurbo(s: Session) {

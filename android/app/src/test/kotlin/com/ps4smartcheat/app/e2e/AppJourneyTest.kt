@@ -525,7 +525,7 @@ class AppJourneyTest {
         step("all sections again")
         tag("scannerList").performScrollToNode(hasTestTag("sectionsAll"))
         tag("sectionsAll").performClick()
-        waitText("New scans search all 3 sections")
+        waitText("New scans search all memory")
         tag("firstScan").performClick()
         waitText("Scan 1: 2 results")
     }

@@ -584,19 +584,17 @@ class AppContainer(context: Context) {
      * almost always there. Shown in the scanner ("x of y sections") with a one-tap "All".
      */
     private fun autoSelectSections() {
+        val sel0 = _selected.value?.takeIf { !it.exited } ?: return
+        if (scanner.session.value?.pid != sel0.pid) return
+        // The scan just read the memory map: the section list follows it (new allocations), at no extra request.
+        scanner.lastMemoryMap(sel0.pid)?.takeIf { it != sel0.regions }?.let { updateRegions(it) }
         if (!settings.value.autoSelectSections) return
-        val sel = _selected.value?.takeIf { !it.exited } ?: return
-        if (scanner.session.value?.pid != sel.pid) return
-        val r = scanner.results(sel.pid) ?: return
-        if (r.count !in 1..MemorySections.AUTO_SELECT_MAX_RESULTS || r.truncated) return
+        val sel = _selected.value ?: return
         val sections = memorySections(sel)
-        val picked = MemorySections.around(sections, MemorySections.addresses(r), neighbours = 1)
-        if (picked.isEmpty()) return
-        val ranges = ScanRanges.ofSections(picked)
-        if (_scanRanges.value[sel.pid] == ranges) return
+        val ranges = MemorySections.autoSelection(sections, scanner.results(sel.pid), _scanRanges.value[sel.pid]) ?: return
         setScanRanges(sel.pid, ranges)
         // Logged, not a pop-up: the scanner's "Memory sections" card shows the limit and offers "All".
-        log.info("New scans will search ${picked.size} of ${sections.size} memory sections, around the ${r.count} result(s)", EventCategory.SCAN)
+        log.info("New scans will search ${sections.count { ranges.overlaps(it.start, it.end) }} of ${sections.size} memory sections, around the last results", EventCategory.SCAN)
     }
 
     fun updateRegions(regions: List<MemoryRegion>) {

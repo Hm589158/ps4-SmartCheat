@@ -69,6 +69,28 @@ class MemorySectionsTest {
         assertTrue(ScanRanges.NONE.isEmpty && ScanRanges.NONE.clip(listOf(region("x", 0, 0x1000))).isEmpty())
     }
 
+    private fun results(vararg a: Long, truncated: Boolean = false) =
+        ScanResults(ValueType.INT32, a.sortedArray(), ByteArray(a.size * 4), a.size, truncated)
+
+    /** "Search near the last results" only narrows an unlimited search, from a complete, small result list. */
+    @Test fun automaticSelectionRules() {
+        val s = MemorySections.split(listOf(region("heap", 0x10000, 0x8000), region("data", 0x40000, 0x1000)), 0x1000)
+        val pick = MemorySections.autoSelection(s, results(0x13010), null)!!
+        assertEquals(listOf(0x12000L to 0x15000L), pick.ranges) // its section and both neighbours
+        // A selection already made (by the user or earlier) is never replaced or widened.
+        assertNull(MemorySections.autoSelection(s, results(0x13010), pick))
+        assertNull(MemorySections.autoSelection(s, results(0x13010), ScanRanges.ofSections(listOf(s[0]))))
+        // Too many, none, or an incomplete list.
+        assertNull(MemorySections.autoSelection(s, results(*LongArray(21) { 0x10000L + it * 8 }), null))
+        assertNull(MemorySections.autoSelection(s, results(), null))
+        assertNull(MemorySections.autoSelection(s, results(0x13010, truncated = true), null))
+        // A result outside every listed section: the list is out of date, nothing is narrowed (it would be left out).
+        assertNull(MemorySections.autoSelection(s, results(0x13010, 0x90000), null))
+        // Results everywhere: selecting every section changes nothing.
+        val whole = MemorySections.split(listOf(region("data", 0x40000, 0x1000)), 0)
+        assertNull(MemorySections.autoSelection(whole, results(0x40010), null))
+    }
+
     // ------------------------------------------------------------------ scans limited to sections
 
     private val servers = ArrayList<MockPs4DebugServer>()
