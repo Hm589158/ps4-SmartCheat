@@ -513,6 +513,7 @@ class AppJourneyTest {
         tag("sectionsToggle").performClick()
         waitTag("section-0")
         shot("37_memory_sections")
+        tag("sectionsToggle").performClick() // close the list again: the results follow the card
         step("new scan in that section only")
         tag("scanValue").performTextClearance()
         tag("scanValue").performTextInput("7777")

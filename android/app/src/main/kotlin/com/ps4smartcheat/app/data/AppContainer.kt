@@ -595,11 +595,8 @@ class AppContainer(context: Context) {
         val ranges = ScanRanges.ofSections(picked)
         if (_scanRanges.value[sel.pid] == ranges) return
         setScanRanges(sel.pid, ranges)
-        log.notify(
-            "New scans will search ${picked.size} of ${sections.size} memory sections, around the ${r.count} result(s). " +
-                "Scanner → Memory sections → All searches everything again.",
-            EventCategory.SCAN,
-        )
+        // Logged, not a pop-up: the scanner's "Memory sections" card shows the limit and offers "All".
+        log.info("New scans will search ${picked.size} of ${sections.size} memory sections, around the ${r.count} result(s)", EventCategory.SCAN)
     }
 
     fun updateRegions(regions: List<MemoryRegion>) {
