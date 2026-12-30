@@ -38,7 +38,7 @@ running on the console. It is made for offline games and homebrew on a jailbroke
 | You need | Where to get it |
 |:--|:--|
 | A jailbroken PS4 running GoldHEN | [GoldHEN](https://github.com/GoldHEN/GoldHEN) |
-| The **ps4debug-NG** payload, 1.3.5 or newer | [ps4debug-NG releases](https://github.com/Pharaoh2k/ps4debug-NG/releases/latest) |
+| The latest **ps4debug-NG** payload | [ps4debug-NG releases](https://github.com/Pharaoh2k/ps4debug-NG/releases/latest) |
 | The **SmartCheat** APK | [SmartCheat releases](https://github.com/Hm589158/ps4-SmartCheat/releases/latest) |
 
 1. Start GoldHEN on the PS4.
@@ -54,9 +54,11 @@ running on the console. It is made for offline games and homebrew on a jailbroke
 
 The running game is selected for you. The IP address is on the PS4 under *Settings → Network → View Connection Status*.
 
-> [!NOTE]
-> Older ps4debug-NG versions can scan and edit, but watchpoints and breakpoints need 1.3.5. The classic ps4debug
-> payload is not supported.
+> [!IMPORTANT]
+> Always use the latest version of **ps4debug-NG**, downloaded from the
+> [official repository](https://github.com/Pharaoh2k/ps4debug-NG/releases/latest) by
+> [Pharaoh2k](https://github.com/Pharaoh2k). SmartCheat is built on that project, and other ps4debug payloads are not
+> supported.
 
 ## Your first cheat
 
