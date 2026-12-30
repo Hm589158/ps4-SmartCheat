@@ -66,7 +66,7 @@ def poster(w: int, h: int, path: Path, title_size: int, phones: list[str], phone
     tx, ty = int(w * 0.05), int(h * 0.26)
     d.text((tx, ty), "PS4 SmartCheat", font=ImageFont.truetype(BOLD, title_size), fill="white")
     sub = ImageFont.truetype(FONT, int(title_size * 0.36))
-    lines = ["Memory scanner & cheat workbench", "for your own PS4 (FW 5.05–14.02) — on Android"]
+    lines = ["Memory scanner & cheat workbench", "for your own PS4 (FW 5.05–14.05) — on Android"]
     for k, line in enumerate(lines):
         d.text((tx, ty + int(title_size * 1.35) + k * int(title_size * 0.5)), line, font=sub, fill=(200, 215, 240))
     tag = ImageFont.truetype(BOLD, int(title_size * 0.27))
