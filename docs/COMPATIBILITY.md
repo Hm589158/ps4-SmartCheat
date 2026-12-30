@@ -6,8 +6,7 @@ The classic ps4debug payload only works in an untested compatibility mode (Andro
 ## Firmware
 
 **Every firmware ps4debug-NG supports.** The app has no firmware-specific code: it only talks to ps4debug-NG, which
-does all firmware-dependent work on the console. ps4debug-NG lists 39 versions (README "Supported firmwares", commit
-`14ce736`) and refuses to install on others:
+does all firmware-dependent work on the console. ps4debug-NG lists 41 versions (README "Supported firmwares", v1.3.5) and refuses to install on others:
 
 | Major | Versions |
 |---|---|
@@ -20,7 +19,7 @@ does all firmware-dependent work on the console. ps4debug-NG lists 39 versions (
 | 11.xx | 11.00, 11.02, 11.50, 11.52 |
 | 12.xx | 12.00, 12.02, 12.50, 12.52 |
 | 13.xx | 13.00, 13.02, 13.04, 13.50, 13.52 |
-| 14.xx | 14.00, 14.02 |
+| 14.xx | 14.00, 14.02, 14.04, 14.05 |
 
 The Connection screen shows the console's firmware (`CMD_FW_VERSION`) and whether it is in this list
 (`core.protocol.Ps4Firmware`). Hardware reports so far are from FW 11.00 (below); reports from other firmware are welcome.
@@ -48,7 +47,7 @@ independent mock ps4debug-NG server in CI only.
 | Allocated caves (`CMD_PROC_ALLOC_HINTED` / `CMD_PROC_FREE`) | mock; layouts from the ps4debug-NG 1.3.4 source; whether games may execute the new mapping is unknown on hardware |
 | Debugger attach, hardware watchpoints, interrupt channel (What writes / accesses) | mock; needs ps4debug-NG capability level 1.2 (configurable interrupt port, [PR #1](https://github.com/Pharaoh2k/ps4debug-NG/pull/1), not merged upstream yet); level checked before attaching |
 | Session check, pointer candidates, game activity check, SIGCONT resume | mock |
-| ps4debug-NG 1.3.4 (current upstream) and the other firmware versions above | supported (same protocol, no firmware-specific code in the app); not yet reported on hardware |
+| ps4debug-NG 1.3.5 (current upstream) and the other firmware versions above | supported (same protocol, no firmware-specific code in the app); not yet reported on hardware |
 | Classic / GoldHEN ps4debug | not supported (compatibility mode untested; its server scans are never used) |
 | Android | min SDK 26 (Android 8.0), target SDK 36; used on the owner's phone for the hardware report above |
 

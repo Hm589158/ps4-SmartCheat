@@ -2,6 +2,16 @@
 
 All hardware-related items remain **unverified on a real PS4** unless stated otherwise.
 
+## 1.0.18
+
+- Firmware 14.04 and 14.05 are now recognised. SmartCheat supports the same 41 versions as ps4debug-NG 1.3.5, from 5.05
+  to 14.05.
+- The in-app guide lists the new versions and the payload loader port 9090.
+
+## 1.0.17
+
+- No changes in the app, same as 1.0.16.
+
 ## 1.0.16
 
 ### Memory sections: fixes from a review

@@ -23,7 +23,7 @@ that fails can leave the game attached until it is restarted. With the check, an
 request it cannot complete. Settings → Connection diagnostics shows the level ("watchpoints ready").
 
 **Status:** merged into the official ps4debug-NG (upstream commits `00018a4`, `2525cb7`; capability level 1.2 from
-`14ce736`). Any current build supports it.
+`14ce736`, released in v1.3.5).
 
 If attaching still fails with level 1.2 (e.g. phone and PS4 on different networks), the payload may already be
 attached: **restart the game** before trying again.

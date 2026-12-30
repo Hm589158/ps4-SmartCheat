@@ -5,6 +5,8 @@ on:
   push:
     branches: ["**"]
     tags-ignore: ["v*"]
+    # Documentation does not change the app: no build, and so no new release on main.
+    paths-ignore: ["**/*.md", "docs/**", "scripts/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
 
 concurrency:

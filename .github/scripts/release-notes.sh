@@ -26,55 +26,38 @@ changes="$(awk -v v="## ${BASE}" -v full="## ${VERSION_NAME}" -v chan="## ${CHAN
 [ -n "${changes//[[:space:]]/}" ] || { changes="$(awk '/^## / { n++; if (n == 2) exit; if (n == 1) { next } } n == 1 { print }' "$ROOT/CHANGELOG.md")"; CHAN="$(grep -m1 '^## ' "$ROOT/CHANGELOG.md" | sed 's/^## //')"; }
 [ -n "${changes//[[:space:]]/}" ] || changes="See [CHANGELOG.md](https://github.com/${REPO}/blob/main/CHANGELOG.md)."
 
-if [ "$BETA" = yes ]; then
-  if [ "$KIND" = release ]; then SIGN="Signed with the release key (package \`com.ps4smartcheat.app\`)."
-  else SIGN="Debug-signed by CI (package \`com.ps4smartcheat.app.debug\`); if Android reports a signature conflict, uninstall the previous build first."; fi
+if [ "$KIND" != release ]; then
   cat <<EOF
 > [!NOTE]
-> **Beta** — feature-complete and passing every automated check; still being verified on real consoles. ${SIGN}
-> Please report what works and what does not: [hardware test report](https://github.com/${REPO}/issues/new?template=hardware_report.yml).
-EOF
-elif [ "$KIND" = "release" ]; then
-  cat <<EOF
-**Signed release** of PS4 SmartCheat ${BASE} (package \`com.ps4smartcheat.app\`). Updates an earlier signed release in place.
-EOF
-else
-  cat <<EOF
-> [!NOTE]
-> **Test build** — debug-signed, built by GitHub Actions after all checks passed. Installs as
-> \`com.ps4smartcheat.app.debug\` next to a signed release; uninstall the previous test build first if Android
-> reports a signature conflict.
+> Test build, signed with a debug key. If Android reports a signature conflict, uninstall the previous build first.
+
 EOF
 fi
 
 cat <<EOF
-
-## Download
-
-| File | What it is |
-|---|---|
-| [\`${APK}\`](https://github.com/${REPO}/releases/download/v${VERSION_NAME}/${APK}) | Android app (Android 8.0+, phones and tablets) |
-
-## Install
-
-1. Download the APK on the phone and allow *Install unknown apps* for the browser or file manager.
-2. On the PS4: GoldHEN → load **[ps4debug-NG](https://github.com/Pharaoh2k/ps4debug-NG/releases)** (required) → start the game.
-3. In the app: enter the PS4's local IP (port 744) → **Connect**. The running game is selected automatically.
-
-The in-app guide (ⓘ) walks through scanning, safe editing, the address list and pointer scans.
-
-## What's new in ${CHAN}
+## What's new
 
 ${changes}
 
-## Compatibility
+## Download
 
-Supports every firmware ps4debug-NG supports (39 versions, 5.05–14.02): the app uses only ps4debug-NG's commands and has
-no firmware-specific code. The core flow is reported working on a real PS4 by the project owner (FW 11.00, GoldHEN,
-ps4debug-NG 1.3.3). Features marked as new are verified end to end against the simulated ps4debug-NG server — see
-[docs/COMPATIBILITY.md](https://github.com/${REPO}/blob/main/docs/COMPATIBILITY.md).
-For offline single-player use on your own console. ps4debug has no authentication: trusted local network only.
+**[${APK}](https://github.com/${REPO}/releases/download/v${VERSION_NAME}/${APK})** for Android 8.0 or newer. It installs
+over the previous version and keeps your cheats and settings.
 
----
-Built from [\`${SHA:0:7}\`](https://github.com/${REPO}/commit/${SHA}) by GitHub Actions.
+You also need the latest [ps4debug-NG](https://github.com/Pharaoh2k/ps4debug-NG/releases/latest) by Pharaoh2k running on
+the PS4. Other ps4debug payloads are not supported. New here? Follow the
+[install guide](https://github.com/${REPO}#install).
+
+## Supported firmware
+
+5.05 to 14.05, [see the full list](https://github.com/${REPO}#supported-firmware).
+
 EOF
+if [ "$BETA" = yes ]; then
+  cat <<EOF
+SmartCheat is in beta and most tools still need testing on real consoles. If something works or breaks for you, please
+[send a report](https://github.com/${REPO}/issues/new?template=hardware_report.yml).
+
+EOF
+fi
+echo "<sub>Built from <a href=\"https://github.com/${REPO}/commit/${SHA}\">${SHA:0:7}</a></sub>"
