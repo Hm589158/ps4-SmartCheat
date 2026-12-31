@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.ExactText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -143,7 +144,7 @@ fun ProcessesScreen(onOpenScanner: () -> Unit) {
     val selecting by vm.selecting.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
-    val query by vm.query.collectAsStateWithLifecycle()
+    var query by typedText(vm.query, vm::setQuery)
     var showSystem by rememberSaveable { mutableStateOf(false) }
     var showRegions by rememberSaveable { mutableStateOf(false) }
     val connected = connection is ConnectionState.Connected
@@ -183,7 +184,7 @@ fun ProcessesScreen(onOpenScanner: () -> Unit) {
         }
         item {
             OutlinedTextField(
-                value = query, onValueChange = vm::setQuery, singleLine = true,
+                value = query, onValueChange = { query = it }, singleLine = true,
                 label = { Text("Search name, pid, title ID or path") },
                 keyboardOptions = ExactText,
                 modifier = Modifier.fillMaxWidth().testTag("processSearch"),

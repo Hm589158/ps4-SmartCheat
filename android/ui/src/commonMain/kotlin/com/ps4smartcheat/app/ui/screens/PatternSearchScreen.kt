@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.ExactText
 import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
@@ -134,7 +135,7 @@ fun PatternSearchScreen(onOpen: (Long) -> Unit) {
     val connection by vm.connection.collectAsStateWithLifecycle()
     val selected by vm.selected.collectAsStateWithLifecycle()
     val kind by vm.kind.collectAsStateWithLifecycle()
-    val input by vm.input.collectAsStateWithLifecycle()
+    var input by typedText(vm.input) { vm.input.value = it }
     val encoding by vm.encoding.collectAsStateWithLifecycle()
     val ignoreCase by vm.ignoreCase.collectAsStateWithLifecycle()
     val ro by vm.includeReadOnly.collectAsStateWithLifecycle()
@@ -153,7 +154,7 @@ fun PatternSearchScreen(onOpen: (Long) -> Unit) {
             SectionCard(null) {
                 Selector("Search for", PatternKind.entries, kind, { it.label }, { vm.kind.value = it }, enabled = !running)
                 OutlinedTextField(
-                    input, { vm.input.value = it }, singleLine = true, enabled = !running,
+                    input, { input = it }, singleLine = true, enabled = !running,
                     label = { Text(if (kind == PatternKind.BYTES) "Bytes, e.g. 48 8B ?? ?? 89 05" else "Text") },
                     keyboardOptions = if (kind == PatternKind.BYTES) CodeText else ExactText,
                     modifier = Modifier.fillMaxWidth().testTag("patternInput"),

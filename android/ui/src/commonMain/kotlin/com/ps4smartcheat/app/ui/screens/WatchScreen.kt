@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.CodeText
 import kotlin.concurrent.Volatile
 import com.ps4smartcheat.app.ui.components.WrapRow
@@ -279,7 +280,7 @@ fun WatchScreen(initialAddress: Long?, initialSize: Int?, writes: Boolean?, onOp
     LaunchedEffect(Unit) { vm.init(initialAddress, initialSize, writes) }
     val selected by vm.selected.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
-    val address by vm.address.collectAsStateWithLifecycle()
+    var address by typedText(vm.address, vm::setAddress)
     val size by vm.size.collectAsStateWithLifecycle()
     val type by vm.type.collectAsStateWithLifecycle()
     val once by vm.captureOnce.collectAsStateWithLifecycle()
@@ -368,7 +369,7 @@ fun WatchScreen(initialAddress: Long?, initialSize: Int?, writes: Boolean?, onOp
         item {
             SectionCard("Target") {
                 OutlinedTextField(
-                    value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true, enabled = !running,
+                    value = address, onValueChange = { address = it }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true, enabled = !running,
                     modifier = Modifier.fillMaxWidth().testTag("wpAddress"),
                 )
                 ChoiceRow("Writes", "Instructions that change the value", type == WatchType.WRITES, { vm.setType(WatchType.WRITES) }, enabled = !running)

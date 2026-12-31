@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.platform.valueKeyboard
 import com.ps4smartcheat.platform.fmt
 import com.ps4smartcheat.app.platform.TextFile
@@ -330,8 +331,8 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
     val type by vm.type.collectAsStateWithLifecycle()
     val firstMode by vm.firstMode.collectAsStateWithLifecycle()
     val nextMode by vm.nextMode.collectAsStateWithLifecycle()
-    val value by vm.value.collectAsStateWithLifecycle()
-    val value2 by vm.value2.collectAsStateWithLifecycle()
+    var value by typedText(vm.value, vm::setValue)
+    var value2 by typedText(vm.value2, vm::setValue2)
     val error by vm.error.collectAsStateWithLifecycle()
     val page by vm.page.collectAsStateWithLifecycle()
     val rows by vm.rows.collectAsStateWithLifecycle()
@@ -403,18 +404,18 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                     if (mode.needsSecondValue) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(
-                                value = value, onValueChange = vm::setValue, singleLine = true, enabled = !running,
+                                value = value, onValueChange = { value = it }, singleLine = true, enabled = !running,
                                 label = { Text("From") }, keyboardOptions = kb, modifier = Modifier.weight(1f).testTag("scanValue"),
                             )
                             OutlinedTextField(
-                                value = value2, onValueChange = vm::setValue2, singleLine = true, enabled = !running,
+                                value = value2, onValueChange = { value2 = it }, singleLine = true, enabled = !running,
                                 label = { Text("To") }, keyboardOptions = kb, modifier = Modifier.weight(1f).testTag("scanValue2"),
                             )
                         }
                         Text("Inclusive range.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         OutlinedTextField(
-                            value = value, onValueChange = vm::setValue, singleLine = true, enabled = !running,
+                            value = value, onValueChange = { value = it }, singleLine = true, enabled = !running,
                             label = {
                                 Text(
                                     when {

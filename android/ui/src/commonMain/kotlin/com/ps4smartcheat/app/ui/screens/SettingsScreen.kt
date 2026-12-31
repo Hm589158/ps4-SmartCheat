@@ -64,7 +64,8 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
 @Composable
 private fun NumberField(label: String, value: Int, range: IntRange, onValue: (Int) -> Unit) {
-    var text by remember(value) { mutableStateOf(value.toString()) }
+    // Only this field changes the value while it is shown. Following it would bring back an older number than the one typed.
+    var text by remember { mutableStateOf(value.toString()) }
     OutlinedTextField(
         value = text,
         onValueChange = { s ->

@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.platform.valueKeyboard
 import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
@@ -252,11 +253,11 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
     LaunchedEffect(Unit) { vm.init(initialAddress, initialType) }
     val selected by vm.selected.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val address by vm.address.collectAsStateWithLifecycle()
+    var address by typedText(vm.address, vm::setAddress)
     val type by vm.type.collectAsStateWithLifecycle()
     val current by vm.current.collectAsStateWithLifecycle()
     val location by vm.location.collectAsStateWithLifecycle()
-    val replacement by vm.replacement.collectAsStateWithLifecycle()
+    var replacement by typedText(vm.replacement, vm::setReplacement)
     val plan by vm.plan.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
@@ -278,7 +279,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
         SectionCard("Address") {
             Text("Process: ${selected?.name ?: "-"} (pid ${selected?.pid ?: "-"})", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
-                value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
+                value = address, onValueChange = { address = it }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Selector("Value type", ValueType.entries, type, { it.label }, vm::setType)
@@ -293,7 +294,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
         }
         SectionCard("Modify") {
             OutlinedTextField(
-                value = replacement, onValueChange = vm::setReplacement, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("newValue"),
+                value = replacement, onValueChange = { replacement = it }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("newValue"),
                 label = { Text("New value") },
                 keyboardOptions = valueKeyboard(type.isFloat),
             )

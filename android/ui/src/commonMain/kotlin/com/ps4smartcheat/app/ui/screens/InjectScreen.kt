@@ -731,7 +731,10 @@ private fun TargetCodeCard(
 ) {
     var field by remember { mutableStateOf(TextFieldValue(source)) }
     // Follow changes made by the view model (template for another cave, reset); typing keeps the cursor.
-    LaunchedEffect(source) { if (field.text != source) field = TextFieldValue(source, TextRange(source.length)) }
+    // The newest text counts: the one delivered may be older than what is typed (see typedText).
+    LaunchedEffect(vm) {
+        vm.source.collect { val now = vm.source.value; if (field.text != now) field = TextFieldValue(now, TextRange(now.length)) }
+    }
     fun insertLine(line: String) {
         val t = field.text
         val pos = field.selection.end.coerceIn(0, t.length)

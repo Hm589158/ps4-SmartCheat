@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ltr
@@ -86,8 +87,8 @@ class ConnectionViewModel(private val c: AppContainer) : ViewModel() {
 fun ConnectionScreen(onConnected: () -> Unit) {
     val vm = appViewModel { ConnectionViewModel(it) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val host by vm.host.collectAsStateWithLifecycle()
-    val port by vm.port.collectAsStateWithLifecycle()
+    var host by typedText(vm.host, vm::setHost)
+    var port by typedText(vm.port, vm::setPort)
     val error by vm.error.collectAsStateWithLifecycle()
     val link by vm.link.collectAsStateWithLifecycle()
     val connected = state is ConnectionState.Connected
@@ -99,12 +100,12 @@ fun ConnectionScreen(onConnected: () -> Unit) {
     ) {
         SectionCard("PS4 address") {
             OutlinedTextField(
-                value = host, onValueChange = vm::setHost, textStyle = ltr(), label = { Text("IP address (e.g. 192.168.1.50)") },
+                value = host, onValueChange = { host = it }, textStyle = ltr(), label = { Text("IP address (e.g. 192.168.1.50)") },
                 singleLine = true, enabled = !connected && !connecting, modifier = Modifier.fillMaxWidth().testTag("host"),
                 keyboardOptions = CodeText.copy(keyboardType = KeyboardType.Uri),
             )
             OutlinedTextField(
-                value = port, onValueChange = vm::setPort, label = { Text("Port (ps4debug-NG default 744)") },
+                value = port, onValueChange = { port = it }, label = { Text("Port (ps4debug-NG default 744)") },
                 singleLine = true, enabled = !connected && !connecting, modifier = Modifier.fillMaxWidth().testTag("port"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )

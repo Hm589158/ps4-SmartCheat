@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.CodeText
 import kotlin.concurrent.Volatile
 import com.ps4smartcheat.platform.ioDispatcher
@@ -316,7 +317,7 @@ fun DebuggerScreen(initialAddress: Long?, onOpenCode: (Long) -> Unit) {
     LaunchedEffect(Unit) { vm.init(initialAddress) }
     val selected by vm.selected.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
-    val address by vm.address.collectAsStateWithLifecycle()
+    var address by typedText(vm.address, vm::setAddress)
     val mode by vm.mode.collectAsStateWithLifecycle()
     val traceSteps by vm.traceSteps.collectAsStateWithLifecycle()
     val stepOver by vm.stepOver.collectAsStateWithLifecycle()
@@ -448,7 +449,7 @@ fun DebuggerScreen(initialAddress: Long?, onOpenCode: (Long) -> Unit) {
         item {
             SectionCard("Breakpoint address", step = 1) {
                 OutlinedTextField(
-                    value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Instruction address (hex)") }, singleLine = true, enabled = !running,
+                    value = address, onValueChange = { address = it }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Instruction address (hex)") }, singleLine = true, enabled = !running,
                     modifier = Modifier.fillMaxWidth().testTag("dbgAddress"),
                 )
                 Text(

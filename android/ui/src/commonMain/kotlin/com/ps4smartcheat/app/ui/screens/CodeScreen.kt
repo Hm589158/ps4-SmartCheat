@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.platform.simpleName
 import com.ps4smartcheat.platform.hexOf
@@ -356,11 +357,11 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
     val selected by vm.selected.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val address by vm.address.collectAsStateWithLifecycle()
+    var address by typedText(vm.address, vm::setAddress)
     val rows by vm.rows.collectAsStateWithLifecycle()
     val row by vm.row.collectAsStateWithLifecycle()
     val assembly by vm.assembly.collectAsStateWithLifecycle()
-    val source by vm.source.collectAsStateWithLifecycle()
+    var source by typedText(vm.source, vm::setSource)
     val preview by vm.preview.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
     val plan by vm.plan.collectAsStateWithLifecycle()
@@ -393,7 +394,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameRequiredBanner()
                 OutlinedTextField(
-                    value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Code address (hex)") }, singleLine = true,
+                    value = address, onValueChange = { address = it }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Code address (hex)") }, singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("codeAddress"),
                 )
                 Button(onClick = vm::go, enabled = selected != null && connected, modifier = Modifier.testTag("codeGo")) { Text("Disassemble") }
@@ -471,7 +472,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                             }
                             com.ps4smartcheat.app.ui.components.Selector("Input", listOf(true, false), assembly, { if (it) "Assembly" else "Hex bytes" }, vm::setAssembly)
                             OutlinedTextField(
-                                value = source, onValueChange = vm::setSource, minLines = 2,
+                                value = source, onValueChange = { source = it }, minLines = 2,
                                 label = { Text(if (assembly) "New instructions (Intel syntax, one per line)" else "New bytes (hex)") },
                                 textStyle = ltr(MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)),
                                 keyboardOptions = CodeText,

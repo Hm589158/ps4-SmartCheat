@@ -22,6 +22,7 @@ All hardware-related items remain **unverified on a real PS4** unless stated oth
   place.
 - The keyboard no longer corrects or capitalises addresses, hex bytes, assembly and title IDs.
 - Values can be typed with Arabic and Persian digits.
+- Text typed very fast no longer loses letters, and deleted letters no longer come back.
 - The latency test in Diagnostics measures only the network, not the time the phone needs to draw the screen.
 
 ## 1.0.18

@@ -8,8 +8,11 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.InternalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runInternalSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -48,6 +51,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class, InternalTestApi::class, InternalComposeUiApi::class)
 abstract class SkiaJourneys(private val screenshots: Path?, private val phone: Size = Size(786f, 1704f)) : AppJourneys() { // iPhone 15
     private lateinit var skia: SkikoComposeUiTest
+    private lateinit var screen: OpenScreen
 
     /** Whether the caller runs on the thread the screens are drawn on. */
     protected abstract fun onScreenThread(): Boolean
@@ -61,7 +65,7 @@ abstract class SkiaJourneys(private val screenshots: Path?, private val phone: S
             skia = this
             compose = this
             container = AppContainer(TestPhone(dir))
-            val screen = runOnUiThread { OpenScreen() }
+            screen = runOnUiThread { OpenScreen() }
             // Compose may keep an old screen for good when its state is written on another thread while it is computed.
             val strayWrites = ConcurrentSet<String>()
             val watch = Snapshot.registerGlobalWriteObserver { if (!onScreenThread()) strayWrites += it.toString().take(200) }
@@ -88,6 +92,27 @@ abstract class SkiaJourneys(private val screenshots: Path?, private val phone: S
     override fun back() { container.tabs.back() }
 
     override fun clipboard(): String = (container.phone as TestPhone).clipboard!!
+
+    /**
+     * A text field shows what was typed at once and not when the view model's copy comes back: a frame drawn in between
+     * put the old text back, and fast typing lost letters. Here the copy does not come back at all.
+     */
+    @Test fun textFieldsDoNotWaitForTheViewModel() = journey {
+        for ((tool, field) in listOf(
+            Tool.CONNECT to "host", Tool.CONNECT to "port", Tool.PROCESSES to "processSearch", Tool.SCANNER to "scanValue", Tool.EDITOR to "newValue",
+            Tool.CODE to "codeAddress", Tool.WATCH to "wpAddress", Tool.DEBUGGER to "dbgAddress", Tool.PATTERN to "patternInput",
+        )) {
+            tab(tool.label)
+            waitTag(field)
+            compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.CREATED } // no state reaches the screens
+            tag(field).performTextClearance()
+            for (c in "7450") tag(field).performTextInput(c.toString())
+            tag(field).assert(hasText("7450"))
+            compose.runOnUiThread { screen.lifecycle.currentState = Lifecycle.State.RESUMED }
+            compose.waitForIdle()
+            tag(field).assert(hasText("7450"))
+        }
+    }
 
     /** iOS stops the app soon after it leaves the screen: frozen values are released and the game is let go before. */
     @Test fun leavingTheAppReleasesTheGame() = journey {

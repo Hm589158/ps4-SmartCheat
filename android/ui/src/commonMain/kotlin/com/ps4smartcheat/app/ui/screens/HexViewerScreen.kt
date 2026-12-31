@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.typedText
 import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
@@ -214,7 +215,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
     LaunchedEffect(Unit) { vm.init(initialAddress) }
     val selected by vm.selected.collectAsStateWithLifecycle()
     val connection by vm.connection.collectAsStateWithLifecycle()
-    val address by vm.address.collectAsStateWithLifecycle()
+    var address by typedText(vm.address, vm::setAddress)
     val rows by vm.rows.collectAsStateWithLifecycle()
     val changed by vm.changed.collectAsStateWithLifecycle()
     val loading by vm.loading.collectAsStateWithLifecycle()
@@ -223,7 +224,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
     val target by vm.target.collectAsStateWithLifecycle()
     val targetInfo by vm.targetInfo.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
-    val patch by vm.patch.collectAsStateWithLifecycle()
+    var patch by typedText(vm.patch, vm::setPatch)
     val plan by vm.plan.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val connected = connection is ConnectionState.Connected
@@ -245,7 +246,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
             GameRequiredBanner()
             Text("Tap a line to open that address in the editor.", style = MaterialTheme.typography.bodySmall, color = dim)
             OutlinedTextField(
-                value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
+                value = address, onValueChange = { address = it }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             WrapRow {
@@ -261,7 +262,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
             if (target != null && rows.isNotEmpty()) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
-                        value = patch, onValueChange = vm::setPatch, singleLine = true, enabled = settings.editingEnabled,
+                        value = patch, onValueChange = { patch = it }, singleLine = true, enabled = settings.editingEnabled,
                         label = { Text("Bytes at ${Address.format(target!!)}") },
                         textStyle = ltr(MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)),
                         keyboardOptions = CodeText,
