@@ -49,9 +49,7 @@ final class SmokeTests: XCTestCase {
         waitFor(text: "Connected")
 
         // The link to a server on the same Mac, for the record.
-        tap("newTab")
-        waitFor(id: "toolLauncher")
-        tap("tool-DIAGNOSTICS")
+        openTool("DIAGNOSTICS")
         tap("pingTest")
         waitFor(id: "pingResult")
         print("Latency test: \(element("pingResult").label)")
@@ -61,9 +59,7 @@ final class SmokeTests: XCTestCase {
     /// The watchpoint waits for a hit that never comes here; leaving the app must release the game.
     func testLeavingTheAppReleasesTheDebugger() {
         connect()
-        tap("newTab")
-        waitFor(id: "toolLauncher")
-        tap("tool-WATCH")
+        openTool("WATCH")
         type("500120", into: "wpAddress")
         tap("wpStart")
         tap("confirm")
@@ -82,13 +78,18 @@ final class SmokeTests: XCTestCase {
         showTab("ADDRESSES")
         tap("addManual")
         type("500120", into: "watchAddress")
+        // The keyboard makes the page shorter; the toolbar and the tabs stay where they are.
+        shot("ios_09_keyboard")
+        XCTAssertTrue(element("tabCount").isHittable && element("newTab").isHittable, "the keyboard moved the toolbar away")
+        let keyboard = app.keyboards.firstMatch.frame.minY
+        XCTAssertLessThanOrEqual(element("watchAddress").frame.maxY, keyboard, "the text field is under the keyboard")
         tap("watchAdd")
         waitFor(text: "5000")
         hideKeyboard()
         app.buttons["Export"].firstMatch.tap()
         let save = app.buttons["Save"].firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 30), "no system dialog")
-        shot("ios_09_files_dialog")
+        shot("ios_11_files_dialog")
         save.tap()
         waitFor(text: "Address list exported")
     }
@@ -110,6 +111,15 @@ final class SmokeTests: XCTestCase {
     private func showTab(_ tool: String) {
         tap("tabCount")
         tap("overviewCard-\(tool)")
+    }
+
+    /// Opens a tool from the page behind "+". Tools below the screen do not exist until the page is scrolled to them.
+    private func openTool(_ tool: String) {
+        tap("newTab")
+        waitFor(id: "toolLauncher")
+        let card = element("tool-\(tool)")
+        for _ in 0..<6 where !(card.exists && card.isHittable) { app.swipeUp(velocity: .slow) }
+        card.tap()
     }
 
     private func element(_ id: String) -> XCUIElement {

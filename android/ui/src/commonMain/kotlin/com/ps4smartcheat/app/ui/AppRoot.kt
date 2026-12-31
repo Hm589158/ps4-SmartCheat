@@ -2,6 +2,9 @@ package com.ps4smartcheat.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +40,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,9 +135,15 @@ private fun AppRoot(onLeave: () -> Unit) {
         }
     }
 
+    // The keyboard takes its space from the bottom, so the toolbar and the tabs stay where they are and the text field in
+    // use is scrolled into view. On a phone held sideways only the tool itself still fits above the keyboard.
+    val density = LocalDensity.current
+    val typing = WindowInsets.ime.getBottom(density) > 0
+    val cramped = typing && with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     Scaffold(
+        modifier = Modifier.background(MaterialTheme.colorScheme.background).imePadding(),
         topBar = {
-            Column {
+            if (!cramped) Column {
                 TopAppBar(
                     title = {
                         Column {

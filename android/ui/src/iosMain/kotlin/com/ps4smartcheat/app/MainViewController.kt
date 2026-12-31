@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.uikit.OnFocusBehavior
 import androidx.compose.ui.window.ComposeUIViewController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ps4smartcheat.app.data.AppContainer
@@ -57,7 +58,11 @@ private object IosApp {
 
 /** The whole app as a view controller; the Swift shell in /ios shows it. */
 @Suppress("FunctionName", "unused")
-fun MainViewController(): UIViewController = ComposeUIViewController {
+fun MainViewController(): UIViewController = ComposeUIViewController(
+    // AppRoot makes room for the keyboard. The default moves the whole window up instead: the toolbar left the screen and
+    // the tabs with their close buttons came to lie under the status bar.
+    configure = { onFocusBehavior = OnFocusBehavior.DoNothing },
+) {
     val container = IosApp.container
     val settings by container.settings.settings.collectAsStateWithLifecycle()
     // The keyboard, the status bar and the file dialogs follow the app's theme.
