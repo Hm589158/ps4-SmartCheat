@@ -78,6 +78,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -234,7 +235,7 @@ fun TabStrip(
                                     onDragCancel = { dragging = null; dragOffset = 0f; expectIndex = null },
                                 )
                             }
-                            .clickable { onSelect(t.id) }
+                            .clip(RoundedCornerShape(12.dp)).clickable { onSelect(t.id) }
                             .semantics {
                                 this.selected = selected
                                 onLongClick("Tab options") { menu = true; true }

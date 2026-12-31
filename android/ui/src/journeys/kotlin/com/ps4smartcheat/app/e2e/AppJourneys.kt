@@ -50,7 +50,7 @@ import kotlin.test.assertFalse
 abstract class AppJourneys {
     protected lateinit var compose: ComposeUiTest
     protected lateinit var container: AppContainer
-    private lateinit var server: MockPs4DebugServer
+    protected lateinit var server: MockPs4DebugServer
 
     /** Starts the app on an empty phone (or [tablet]), sets [compose] and [container], and runs [body]. */
     protected abstract fun launch(tablet: Boolean, body: () -> Unit)
@@ -64,7 +64,7 @@ abstract class AppJourneys {
 
     private var lastStep = "start"
 
-    private fun journey(tablet: Boolean = false, body: () -> Unit) {
+    protected fun journey(tablet: Boolean = false, body: () -> Unit) {
         server = MockPs4DebugServer()
         server.faults.enableNg(turbo = true)
         DemoGame.install(server)
@@ -94,12 +94,12 @@ abstract class AppJourneys {
 
     private fun c() = container
 
-    private fun step(name: String) {
+    protected fun step(name: String) {
         lastStep = name
         println("E2E step: $name")
     }
 
-    private fun shot(name: String) {
+    protected fun shot(name: String) {
         // Screenshots double as README images: let the auto-select notice disappear first (never fails the test).
         runCatching { waitNoSnackbar("Detected game", timeoutMs = 8_000) }
         idle()
@@ -111,26 +111,26 @@ abstract class AppJourneys {
         compose.waitForIdle()
     }
 
-    private fun waitUntil(timeoutMs: Long, condition: () -> Boolean) =
+    protected fun waitUntil(timeoutMs: Long, condition: () -> Boolean) =
         compose.waitUntil(timeoutMillis = timeoutMs) { letMainThreadWork(); condition() }
 
-    private fun waitText(text: String, timeoutMs: Long = 20_000) {
+    protected fun waitText(text: String, timeoutMs: Long = 20_000) {
         waitUntil(timeoutMs) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    private fun waitTag(tag: String, timeoutMs: Long = 20_000) {
+    protected fun waitTag(tag: String, timeoutMs: Long = 20_000) {
         waitUntil(timeoutMs) { exists(tag) }
     }
 
     private fun exists(t: String) = compose.onAllNodesWithTag(t, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-    private fun tag(t: String): SemanticsNodeInteraction = compose.onNodeWithTag(t, useUnmergedTree = true)
+    protected fun tag(t: String): SemanticsNodeInteraction = compose.onNodeWithTag(t, useUnmergedTree = true)
 
     /**
      * Switches to the tab of a tool (by its label, e.g. "Scanner"); a tool without a tab is opened from the new-tab
      * page. The tab strip and the new-tab page are lazy lists: the item is scrolled into view first.
      */
-    private fun tab(label: String) {
+    protected fun tab(label: String) {
         val tool = Tool.entries.first { it.label == label }
         val chip = hasTestTag("tabChip-${tool.name}")
         if (runCatching { tag("tabStrip").performScrollToNode(chip) }.isSuccess) {
@@ -163,7 +163,7 @@ abstract class AppJourneys {
      * Clicks through the semantics OnClick action (the handler a tap runs) after scrolling the node into view.
      * Used for buttons right after text input, where Robolectric sometimes drops the injected touch.
      */
-    private fun press(t: String) {
+    protected fun press(t: String) {
         tag(t).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
     }
 
@@ -174,7 +174,7 @@ abstract class AppJourneys {
     }
 
     /** Confirms the open ConfirmDialog through its button's semantics click (dialogs are separate windows). */
-    private fun confirmDialog() {
+    protected fun confirmDialog() {
         waitTag("confirm")
         tag("confirm").performSemanticsAction(SemanticsActions.OnClick)
     }
@@ -188,7 +188,7 @@ abstract class AppJourneys {
     }
 
     /** Waits for a condition on the mock console while letting the app's main-thread work run. */
-    private fun waitMock(timeoutMs: Long = 20_000, cond: () -> Boolean) {
+    protected fun waitMock(timeoutMs: Long = 20_000, cond: () -> Boolean) {
         val end = currentTimeMillis() + timeoutMs
         // waitForIdle drains the main looper: coroutines resuming on Dispatchers.Main (each step of an edit) only
         // run then. compose.waitUntil alone does not idle when the condition never touches Compose semantics.
@@ -375,7 +375,7 @@ abstract class AppJourneys {
         shot("14_settings")
     }
 
-    private fun connect() {
+    protected fun connect() {
         tag("host").performTextInput("127.0.0.1")
         tag("port").performTextClearance()
         tag("port").performTextInput(server.port.toString())

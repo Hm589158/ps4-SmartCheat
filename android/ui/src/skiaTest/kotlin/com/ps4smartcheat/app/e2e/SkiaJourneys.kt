@@ -5,6 +5,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
@@ -12,6 +15,9 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ps4smartcheat.app.data.AppContainer
+import com.ps4smartcheat.core.tabs.Tool
+import com.ps4smartcheat.core.util.Address
+import com.ps4smartcheat.mockserver.DemoGame
 import com.ps4smartcheat.app.platform.Phone
 import com.ps4smartcheat.app.platform.Preferences
 import com.ps4smartcheat.app.ui.SmartCheatRoot
@@ -22,9 +28,13 @@ import com.ps4smartcheat.platform.randomId
 import com.ps4smartcheat.platform.temporaryDirectory
 import com.ps4smartcheat.platform.writeBytes
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okio.Path
 import org.jetbrains.skia.Image
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The journeys with the renderer of the iOS app, without a window: on the iOS simulator and, faster to run while
@@ -63,6 +73,47 @@ abstract class SkiaJourneys(private val screenshots: Path?) : AppJourneys() {
     override fun back() { container.tabs.back() }
 
     override fun clipboard(): String = (container.phone as TestPhone).clipboard!!
+
+    /** iOS stops the app soon after it leaves the screen: frozen values are released and the game is let go before. */
+    @Test fun leavingTheAppReleasesTheGame() = journey {
+        connect()
+        waitText("eboot.bin (77)")
+        val coins = Address.format(DemoGame.COINS_ADDRESS)
+
+        step("freeze a value")
+        tab("Addresses")
+        press("addManual")
+        waitTag("watchAddress")
+        tag("watchAddress").performTextInput(coins)
+        press("watchAdd")
+        waitTag("watchValue-$COINS_LABEL")
+        compose.onAllNodesWithText(COINS_LABEL)[0].performClick()
+        waitTag("freeze-$COINS_LABEL")
+        press("freeze-$COINS_LABEL")
+        waitUntil(20_000) { container.freezer.frozen.value.isNotEmpty() }
+
+        step("arm a watchpoint")
+        tab(Tool.WATCH.label)
+        waitTag("wpAddress")
+        waitTag("keepAppOpen")
+        tag("wpAddress").performTextInput(coins)
+        press("wpStart")
+        confirmDialog()
+        waitText("Watching")
+        waitMock { server.debugAttached }
+
+        step("leave the app")
+        val left = container.appScope.launch { container.onAppBackground() }
+        waitUntil(20_000) { left.isCompleted }
+        assertEquals(false, server.debugAttached || server.gamePaused)
+        assertTrue(container.freezer.frozen.value.isEmpty())
+
+        step("return")
+        container.onAppForeground()
+        waitText("debugger detached")
+        waitText("eboot.bin (77)")
+        shot("70_returned_to_the_app")
+    }
 }
 
 /** The app is on the screen (in the app itself its view controller says so). */

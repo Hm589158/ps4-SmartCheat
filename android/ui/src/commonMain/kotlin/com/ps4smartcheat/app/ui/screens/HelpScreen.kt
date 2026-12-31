@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.ps4smartcheat.app.ui.appContainer
 import com.ps4smartcheat.app.ui.components.SectionCard
 import com.ps4smartcheat.app.ui.components.WarningBanner
 
@@ -101,11 +102,22 @@ private val sections = listOf(
     ),
 )
 
+/** Shown on phones that stop an app in the background (iOS). */
+private val onIphone = HelpSection(
+    "On iPhone and iPad",
+    listOf(
+        "Keep SmartCheat on the screen while you use it. iOS stops apps in the background: frozen values are released and the debugger is detached when you leave, and the connection comes back when you return.",
+        "The PS4 is never found? Settings → Privacy & Security → Local Network → SmartCheat must be on.",
+        "The app does not open any more? Its 7 days are over: renew it in SideStore. Your cheats are kept.",
+    ),
+)
+
 @Composable
 fun HelpScreen() {
+    val shown = if (appContainer().phone.runsInBackground) sections else sections + onIphone
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).testTag("help"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         WarningBanner("Beta. Offline, single-player use on your own console only. No online play, anti-cheat bypass or save editing. ps4debug has no authentication: use it only on a trusted local network.")
-        sections.forEach { s ->
+        shown.forEach { s ->
             SectionCard(s.title) {
                 s.steps.forEach { Text("• $it", style = MaterialTheme.typography.bodyMedium) }
             }
