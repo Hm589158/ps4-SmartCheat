@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.ps4smartcheat.app.AppSettingsTest" tests="3" skipped="0" failures="0" errors="0" timestamp="2026-12-31T17:29:49.855Z" hostname="runnervmee2he" time="0.061">
+  <properties/>
+  <testcase name="regionSizeLimitMapsToBytes" classname="com.ps4smartcheat.app.AppSettingsTest" time="0.054"/>
+  <testcase name="scanOptionsAreClamped" classname="com.ps4smartcheat.app.AppSettingsTest" time="0.0"/>
+  <testcase name="defaults" classname="com.ps4smartcheat.app.AppSettingsTest" time="0.003"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
