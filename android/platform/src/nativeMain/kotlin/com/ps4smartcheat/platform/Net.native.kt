@@ -70,7 +70,7 @@ actual class NoRouteToHostException actual constructor(message: String) : Socket
 actual open class SocketTimeoutException actual constructor(message: String) : IOException(message)
 actual class UnknownHostException actual constructor(message: String) : IOException(message)
 
-private val darwin = Platform.osFamily != OsFamily.LINUX
+internal val darwin = Platform.osFamily != OsFamily.LINUX
 
 /** How long a wait can go on before it looks whether the socket was closed by another thread. */
 private const val SLICE_MS = 100

@@ -297,7 +297,7 @@ class MockPs4DebugServer(
                 if (magic != MAGIC) continue // real server silently ignores bad magic
                 if (len < 0 || len > 0x100000) break
                 val body = ByteArray(len).also { inp.readFully(it) }
-                if (faults.linkLatencyMs > 0) sleep(faults.linkLatencyMs)
+                if (faults.linkLatencyMs > 0) sleepNanos(faults.linkLatencyMs * 1_000_000)
                 if (faults.dropOnCommand == cmd) break
                 if (faults.stallOnCommand == cmd) {
                     // Keep the socket open but never answer.
@@ -1232,7 +1232,7 @@ class MockPs4DebugServer(
             val bps = faults.linkBytesPerSecond
             if (bps <= 0) { target.write(buffer, offset, length); return }
             // Pace in 8 KiB pieces *before* sending so the receiver observes the link speed. Each piece has its own due
-            // time, so a sleep that takes too long (macOS stretches short ones) does not add up.
+            // time, so a wait that takes too long does not add up.
             val start = nanoTime()
             var o = offset
             var left = length

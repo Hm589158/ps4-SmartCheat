@@ -23,6 +23,7 @@ import platform.posix.pthread_mutexattr_destroy
 import platform.posix.pthread_mutexattr_init
 import platform.posix.pthread_mutexattr_settype
 import platform.posix.pthread_mutexattr_t
+import platform.posix.sched_yield
 import platform.posix.usleep
 import kotlin.native.concurrent.ObsoleteWorkersApi
 import kotlin.native.concurrent.Worker
@@ -74,7 +75,13 @@ actual class Lock {
 
 actual val temporaryDirectory: okio.Path get() = FileSystem.SYSTEM_TEMPORARY_DIRECTORY
 
-actual fun sleepNanos(nanos: Long) { if (nanos > 0) usleep((nanos / 1000).coerceIn(1, 500_000).toUInt()) }
+/** Apple systems stretch short sleeps several times over (20 ms became 82 ms on a CI Mac), so the wait is active there. */
+actual fun sleepNanos(nanos: Long) {
+    if (nanos <= 0) return
+    if (!darwin) { usleep((nanos / 1000).coerceIn(1, 500_000).toUInt()); return }
+    val until = nanoTime() + nanos
+    while (nanoTime() < until) sched_yield()
+}
 
 actual class BackgroundThread actual constructor(name: String, block: () -> Unit) {
     private val done = AtomicBoolean(false)

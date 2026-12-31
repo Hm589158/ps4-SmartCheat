@@ -105,6 +105,13 @@ class NetTest {
         assertEquals("192.168.1.5", v4("192.168.1.5").hostAddress)
     }
 
+    /** The mock PS4 imitates a slow link with this wait. */
+    @Test
+    fun shortWaitsAreNotStretched() {
+        val waits = List(9) { val t0 = nanoTime(); sleepNanos(20_000_000); (nanoTime() - t0) / 1_000_000.0 }.sorted()
+        assertTrue(waits[4] in 19.5..30.0, "20 ms took: $waits")
+    }
+
     /** The app waits for a reply most of the time: it must notice it when it arrives, not when its next look is due. */
     @Test
     fun aReplyWakesTheReaderAtOnce() {
@@ -134,8 +141,6 @@ class NetTest {
                 }.sorted()
             }
             t.join(5_000)
-            println("reply after 5 ms: min ${times.first()} median ${times[rounds / 2]} max ${times.last()} ms")
-            for (ms in listOf(2L, 20L)) { val t0 = nanoTime(); sleep(ms); println("sleep($ms): ${(nanoTime() - t0) / 1_000_000.0} ms") }
             assertTrue(times[rounds / 2] in 5.0..40.0, "round trips in ms: $times")
         }
     }
