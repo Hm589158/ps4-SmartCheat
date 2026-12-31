@@ -93,3 +93,10 @@ actual class BackgroundThread actual constructor(name: String, block: () -> Unit
         while (isAlive && (millis == 0L || nanoTime() < until)) sleep(2)
     }
 }
+
+actual fun onUncaughtError(report: (thread: String, error: Throwable) -> Unit) {
+    setUnhandledExceptionHook { error ->
+        runCatching { report("native", error) }
+        terminateWithUnhandledException(error)
+    }
+}

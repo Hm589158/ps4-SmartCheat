@@ -36,3 +36,18 @@ actual class MappedLongs actual constructor(path: okio.Path) : Closeable {
     actual operator fun get(index: Int): Long = buffer.get(index)
     actual override fun close() {} // unmapped by the garbage collector
 }
+
+actual fun formatLocalTime(millis: Long, style: TimeStyle): String = when (style) {
+    TimeStyle.LOG -> java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US)
+    TimeStyle.FULL -> java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", java.util.Locale.US)
+    TimeStyle.SHORT_TIME -> java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+    TimeStyle.SHORT_DATE_TIME -> java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+}.format(java.util.Date(millis))
+
+actual fun onUncaughtError(report: (thread: String, error: Throwable) -> Unit) {
+    val previous = Thread.getDefaultUncaughtExceptionHandler()
+    Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+        runCatching { report(thread.name, error) }
+        previous?.uncaughtException(thread, error)
+    }
+}

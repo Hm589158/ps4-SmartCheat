@@ -124,3 +124,12 @@ expect class BackgroundThread(name: String, block: () -> Unit) {
 }
 
 fun thread(name: String = "smartcheat", block: () -> Unit): BackgroundThread = BackgroundThread(name, block)
+
+/** LOG "21:05:09", FULL "2026-01-31 21:05:09"; the SHORT styles (no seconds) as the phone usually writes them. */
+enum class TimeStyle { LOG, FULL, SHORT_TIME, SHORT_DATE_TIME }
+
+/** [millis] since 1970 in the phone's time zone. */
+expect fun formatLocalTime(millis: Long, style: TimeStyle): String
+
+/** Calls [report] (thread name, error) for an error nothing handles, just before the app ends as usual. */
+expect fun onUncaughtError(report: (thread: String, error: Throwable) -> Unit)

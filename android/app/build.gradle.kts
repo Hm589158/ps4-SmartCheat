@@ -85,6 +85,9 @@ android {
         }
     }
 
+    // The user journeys are shared with the iOS app; AppJourneyTest runs them in this app's MainActivity.
+    sourceSets["test"].kotlin.srcDir("../ui/src/journeys/kotlin")
+
     lint {
         abortOnError = true
         warningsAsErrors = false
@@ -99,7 +102,7 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":core"))
+    implementation(project(":ui"))
     implementation(libs.coroutines.android)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -112,6 +115,7 @@ dependencies {
     implementation(libs.compose.material.icons)
     debugImplementation(libs.compose.ui.tooling)
 
+    testImplementation(kotlin("test"))
     testImplementation(libs.junit)
     testImplementation(project(":mockserver"))
     testImplementation(libs.robolectric)

@@ -14,6 +14,8 @@ pluginManagement {
     // can be built in environments that cannot reach Google's Maven repository.
     plugins {
         id("com.android.application") version "8.11.1"
+        id("com.android.library") version "8.11.1"
+        id("org.jetbrains.compose") version "1.9.3"
         id("org.jetbrains.kotlin.android") version "2.2.21"
         id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
         id("org.jetbrains.kotlin.jvm") version "2.2.21"
@@ -54,6 +56,7 @@ val sdkAvailable = System.getenv("ANDROID_HOME") != null ||
     System.getenv("ANDROID_SDK_ROOT") != null ||
     localProps.getProperty("sdk.dir") != null
 if (!skipAndroid && sdkAvailable) {
+    include(":ui")
     include(":app")
 } else {
     logger.lifecycle("PS4-SmartCheat: Android SDK not found or skipAndroid=true -> building :core and :mockserver only")

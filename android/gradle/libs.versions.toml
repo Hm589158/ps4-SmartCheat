@@ -12,12 +12,21 @@ androidxTestCore = "1.6.1"
 androidxTestJunit = "1.2.1"
 iced = "1.21.0"
 okio = "3.16.4"
+cmp = "1.9.3"
+cmpMaterial3 = "1.8.2"
+cmpLifecycle = "2.9.6"
 
 [libraries]
+cmp-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "cmpMaterial3" }
+cmp-material-icons = { module = "org.jetbrains.compose.material:material-icons-core", version = "1.7.3" }
+cmp-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "cmp" }
+cmp-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "cmpLifecycle" }
+cmp-lifecycle-runtime-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose", version.ref = "cmpLifecycle" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 iced-x86 = { module = "io.github.icedland.iced:iced-x86", version.ref = "iced" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "coroutines" }
 coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 junit = { module = "junit:junit", version.ref = "junit" }

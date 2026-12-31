@@ -7,13 +7,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.util.Date
+import okio.Path.Companion.toOkioPath
 
 class CrashReportsTest {
     @get:Rule val tmp = TemporaryFolder()
 
     @Test fun aCrashIsWrittenLocallyAndShownOnce() {
-        val reports = CrashReports(tmp.root, "1.0.12")
+        val reports = CrashReports(tmp.root.toOkioPath(), "1.0.12")
         assertNull(reports.last())
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         var passedOn: Throwable? = null
@@ -28,9 +28,9 @@ class CrashReportsTest {
             assertTrue(report, report.contains("java.lang.IllegalStateException: boom"))
             assertTrue(report, report.contains("CrashReportsTest"))
             // Survives a restart (a new instance reads the same file) until dismissed.
-            assertEquals(report, CrashReports(tmp.root, "1.0.12").last())
+            assertEquals(report, CrashReports(tmp.root.toOkioPath(), "1.0.12").last())
             reports.dismiss()
-            assertNull(CrashReports(tmp.root, "1.0.12").last())
+            assertNull(CrashReports(tmp.root.toOkioPath(), "1.0.12").last())
         } finally {
             Thread.setDefaultUncaughtExceptionHandler(previous)
         }
@@ -39,7 +39,7 @@ class CrashReportsTest {
     @Test fun reportsAreShort() {
         fun deep(n: Int): Nothing = if (n == 0) throw RuntimeException("deep") else deep(n - 1)
         val e = runCatching { deep(500) }.exceptionOrNull()!!
-        val r = CrashReports(tmp.root, "x").report("main", e, Date(0))
+        val r = CrashReports(tmp.root.toOkioPath(), "x").report("main", e, 0L)
         assertTrue(r.lines().size <= 125)
     }
 }
