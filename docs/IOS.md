@@ -61,7 +61,8 @@ Privacy & Security → Local Network*.
 
 ## Build it yourself
 
-You need a Mac with Xcode 16.4, JDK 17, the Android SDK and Rust.
+You need a Mac with Xcode 16.4 or newer, JDK 17, the Android SDK and Rust. If Xcode does not find the Android SDK, write
+its path into `android/local.properties`, for example `sdk.dir=/Users/you/Library/Android/sdk`.
 
 ```bash
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim

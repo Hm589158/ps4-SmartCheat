@@ -194,7 +194,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then exit 0; fi\ncd \"$SRCROOT/../android\"\n./gradlew :ui:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" = \"YES\" ]; then exit 0; fi\n# Xcode does not read the shell profile, so cargo is not on its path.\nexport PATH=\"$HOME/.cargo/bin:$PATH\"\ncd \"$SRCROOT/../android\"\n./gradlew :ui:embedAndSignAppleFrameworkForXcode\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
