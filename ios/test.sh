@@ -29,5 +29,5 @@ TEST_RUNNER_MOCK_PORT=$PORT TEST_RUNNER_SCREENSHOTS="$OUT/screenshots" \
 
 # The write made by the app must be in the memory of the mock, not only on the screen.
 echo show >&3
-for _ in $(seq 10); do grep -q "coins=" "$OUT/mock.log" && break; sleep 1; done
-grep "coins=99999" "$OUT/mock.log"
+for _ in $(seq 10); do grep -q "^coins=" "$OUT/mock.log" && break; sleep 1; done
+grep "^coins=99999" "$OUT/mock.log"

@@ -14,8 +14,9 @@ final class SmokeTests: XCTestCase {
     }
 
     override func tearDown() {
-        shot((testRun?.hasSucceeded ?? false) ? "\(name)_end" : "\(name)_FAILED")
-        if testRun?.hasSucceeded != true { print("UI tree:\n\(app.debugDescription)") }
+        let failed = (testRun?.totalFailureCount ?? 0) > 0 // hasSucceeded is only set after the test has ended
+        shot(failed ? "\(name)_FAILED" : "\(name)_end")
+        if failed { print("UI tree:\n\(app.debugDescription)") }
     }
 
     func testFindAndWriteAValueThenLeaveAndReturn() {
@@ -69,6 +70,7 @@ final class SmokeTests: XCTestCase {
         sleep(8)
         app.activate()
         waitFor(text: "Game resumed")
+        sleep(3) // until then iOS may still show its own picture of the app from before
         shot("ios_08_released")
     }
 
