@@ -1,0 +1,21 @@
+[package]
+name = "smartcheat_x86"
+version = "1.0.0"
+edition = "2021"
+publish = false
+description = "C interface to iced-x86 for the iOS build of PS4 SmartCheat"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+# Same version as the Java library used on Android, so both apps decode and print the same instructions.
+iced-x86 = { version = "=1.21.0", default-features = false, features = ["std", "decoder", "encoder", "block_encoder", "instr_info", "intel"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+panic = "abort"
+codegen-units = 1
+strip = "debuginfo"

@@ -17,6 +17,7 @@ pluginManagement {
         id("org.jetbrains.kotlin.android") version "2.2.21"
         id("org.jetbrains.kotlin.plugin.compose") version "2.2.21"
         id("org.jetbrains.kotlin.jvm") version "2.2.21"
+        id("org.jetbrains.kotlin.multiplatform") version "2.2.21"
         id("org.jetbrains.kotlin.plugin.serialization") version "2.2.21"
     }
 }
@@ -37,6 +38,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "PS4-SmartCheat"
 
+include(":platform")
 include(":core")
 include(":mockserver")
 

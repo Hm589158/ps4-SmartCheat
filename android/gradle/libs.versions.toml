@@ -11,8 +11,10 @@ roborazzi = "1.46.1"
 androidxTestCore = "1.6.1"
 androidxTestJunit = "1.2.1"
 iced = "1.21.0"
+okio = "3.16.4"
 
 [libraries]
+okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
 iced-x86 = { module = "io.github.icedland.iced:iced-x86", version.ref = "iced" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

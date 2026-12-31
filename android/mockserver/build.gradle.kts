@@ -1,6 +1,7 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    id("org.jetbrains.kotlin.jvm")
-    application
+    id("org.jetbrains.kotlin.multiplatform")
 }
 
 java {
@@ -9,20 +10,23 @@ java {
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    applyDefaultHierarchyTemplate()
+    jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+    linuxX64()
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        // The decoder in :platform also serves the emulated assembler, CPU and cross-reference search.
+        commonMain.dependencies { api(project(":platform")) }
     }
 }
 
-dependencies {
-    // Used by the mock to emulate the server-side assembler and cross-reference search.
-    implementation(libs.iced.x86)
-}
-
-application {
+tasks.register<JavaExec>("run") {
+    description = "Starts the mock PS4 (see Main.kt). Example: --args=\"7440\""
+    group = "application"
+    val main = kotlin.jvm().compilations.getByName("main")
+    classpath(main.output.allOutputs, main.runtimeDependencyFiles)
     mainClass.set("com.ps4smartcheat.mockserver.MainKt")
-}
-
-tasks.named<JavaExec>("run") {
     standardInput = System.`in`
 }

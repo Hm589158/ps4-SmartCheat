@@ -1,0 +1,10 @@
+package = smartcheat.x86
+staticLibraries = libsmartcheat_x86.a
+linkerOpts.linux = -lpthread -ldl
+---
+// native/iced/src/lib.rs. Plain C types only, so no system header is needed.
+unsigned long smartcheat_x86_decode(const unsigned char *bytes, unsigned long len, unsigned long long address,
+    long long *out, unsigned char *text, unsigned long cap);
+unsigned long smartcheat_x86_register_name(unsigned int reg, unsigned char *text, unsigned long cap);
+long smartcheat_x86_relocate(const unsigned char *bytes, unsigned long len, unsigned long long from,
+    unsigned long long to, unsigned char *out, unsigned long cap);

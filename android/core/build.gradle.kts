@@ -1,5 +1,7 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
 plugins {
-    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.multiplatform")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
@@ -9,38 +11,47 @@ java {
 }
 
 kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    applyDefaultHierarchyTemplate()
+    jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+    linuxX64()
+    iosArm64()
+    iosSimulatorArm64()
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":platform"))
+            api(libs.coroutines.core)
+            api(libs.serialization.json)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(project(":mockserver"))
+            implementation(libs.coroutines.test)
+        }
     }
 }
 
-dependencies {
-    api(libs.coroutines.core)
-    api(libs.serialization.json)
-    // x86-64 decoder/formatter (MIT). Text is rendered on the phone; ps4debug-NG's disassembler sends no mnemonics.
-    implementation(libs.iced.x86)
-    testImplementation(project(":mockserver"))
-    testImplementation(libs.junit)
-    testImplementation(libs.coroutines.test)
-}
-
-tasks.test {
+// Benchmarks are slow and machine-dependent: excluded from `jvmTest`, run with `./gradlew :core:benchmark`.
+val jvmTest = tasks.named<Test>("jvmTest") {
+    exclude("**/ScanBenchmark*")
+    maxParallelForks = 2 // most tests wait for the mock PS4
     testLogging {
         events("failed")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
 }
 
-// Benchmarks are slow and machine-dependent: excluded from `test`, run with `./gradlew :core:benchmark`.
-tasks.named<Test>("test") {
-    exclude("**/ScanBenchmark*")
+tasks.register("test") {
+    description = "The core tests on the JVM (what Android runs). `linuxX64Test` / `iosSimulatorArm64Test` run them natively."
+    group = "verification"
+    dependsOn(jvmTest)
 }
 
 tasks.register<Test>("benchmark") {
     description = "Compares Turbo / server-side / Android scan backends on an identical mock dataset."
     group = "verification"
-    testClassesDirs = sourceSets["test"].output.classesDirs
-    classpath = sourceSets["test"].runtimeClasspath
+    testClassesDirs = jvmTest.get().testClassesDirs
+    classpath = jvmTest.get().classpath
     filter { includeTestsMatching("*ScanBenchmark*") }
     systemProperty("benchmark.out", layout.buildDirectory.dir("reports/benchmark").get().asFile.absolutePath)
     maxHeapSize = "1g"
