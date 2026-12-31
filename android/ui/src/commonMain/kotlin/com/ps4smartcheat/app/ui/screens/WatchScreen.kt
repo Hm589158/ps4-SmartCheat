@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.CodeText
 import kotlin.concurrent.Volatile
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.platform.ioDispatcher
@@ -367,7 +368,7 @@ fun WatchScreen(initialAddress: Long?, initialSize: Int?, writes: Boolean?, onOp
         item {
             SectionCard("Target") {
                 OutlinedTextField(
-                    value = address, onValueChange = vm::setAddress, textStyle = ltr(), label = { Text("Address (hex)") }, singleLine = true, enabled = !running,
+                    value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true, enabled = !running,
                     modifier = Modifier.fillMaxWidth().testTag("wpAddress"),
                 )
                 ChoiceRow("Writes", "Instructions that change the value", type == WatchType.WRITES, { vm.setType(WatchType.WRITES) }, enabled = !running)

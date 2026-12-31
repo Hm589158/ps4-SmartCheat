@@ -2,6 +2,10 @@
 
 package com.ps4smartcheat.app.platform
 
+import com.ps4smartcheat.app.ui.components.ExactText
+import platform.UIKit.UIKeyboardTypeNumbersAndPunctuation
+import androidx.compose.ui.text.input.PlatformImeOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -190,3 +194,7 @@ actual fun rememberOpenFile(onPicked: (TextFile) -> Unit): () -> Unit {
 
 @Composable
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.compose.ui.backhandler.BackHandler(enabled, onBack)
+
+/** The decimal pad of an iPhone has no minus and, depending on the region, a comma. This one has digits, signs and a key for letters. */
+actual fun valueKeyboard(float: Boolean): KeyboardOptions =
+    ExactText.copy(platformImeOptions = PlatformImeOptions { keyboardType(UIKeyboardTypeNumbersAndPunctuation) })

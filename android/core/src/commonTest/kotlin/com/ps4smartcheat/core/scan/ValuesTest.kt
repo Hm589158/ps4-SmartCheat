@@ -17,12 +17,21 @@ class ValuesTest {
         assertEquals(5000L, (ValueCodec.parse(ValueType.INT32, " 5000 ") as ParsedValue.IntValue).value)
     }
 
+    /** A phone set to Arabic or Persian may write its own digits, decimal point and minus. */
+    @Test fun parsesDigitsOfOtherKeyboards() {
+        assertEquals(5000L, (ValueCodec.parse(ValueType.INT32, "٥٠٠٠") as ParsedValue.IntValue).value)
+        assertEquals(-19L, (ValueCodec.parse(ValueType.INT32, "\u2212۱۹") as ParsedValue.IntValue).value)
+        val v = ValueCodec.parse(ValueType.FLOAT32, "-١٫٢٥") as ParsedValue.FloatValue
+        assertEquals(-1.25, v.value, 0.0)
+        assertEquals(2, v.decimals)
+    }
+
     @Test fun rejectsOutOfRangeAndGarbage() {
         listOf(
             ValueType.INT8 to "256", ValueType.INT8 to "-129", ValueType.INT16 to "70000",
             ValueType.INT32 to "abc", ValueType.INT32 to "", ValueType.INT32 to "1.5",
             ValueType.FLOAT32 to "1e39", ValueType.FLOAT64 to "NaN", ValueType.FLOAT64 to "Infinity",
-            ValueType.FLOAT32 to "0x10",
+            ValueType.FLOAT32 to "0x10", ValueType.FLOAT32 to "1,000", ValueType.FLOAT32 to "1,5",
         ).forEach { (t, s) ->
             try {
                 ValueCodec.parse(t, s); throw AssertionError("accepted $t '$s'")

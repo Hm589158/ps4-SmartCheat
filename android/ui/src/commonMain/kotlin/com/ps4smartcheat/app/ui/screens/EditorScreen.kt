@@ -1,5 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.platform.valueKeyboard
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ltr
 
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -30,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -278,7 +278,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
         SectionCard("Address") {
             Text("Process: ${selected?.name ?: "-"} (pid ${selected?.pid ?: "-"})", style = MaterialTheme.typography.bodySmall)
             OutlinedTextField(
-                value = address, onValueChange = vm::setAddress, textStyle = ltr(), label = { Text("Address (hex)") }, singleLine = true,
+                value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Selector("Value type", ValueType.entries, type, { it.label }, vm::setType)
@@ -295,7 +295,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
             OutlinedTextField(
                 value = replacement, onValueChange = vm::setReplacement, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("newValue"),
                 label = { Text("New value") },
-                keyboardOptions = KeyboardOptions(keyboardType = if (type.isFloat) KeyboardType.Decimal else KeyboardType.Text),
+                keyboardOptions = valueKeyboard(type.isFloat),
             )
             WrapRow {
                 Button(onClick = vm::prepareWrite, enabled = selected != null && settings.editingEnabled, modifier = Modifier.testTag("write")) { Text("Write") }
@@ -393,7 +393,7 @@ internal fun SaveCheatForm(
         Selector("Profile", options, target, { it?.name ?: "New profile…" }, { target = it })
         if (target == null) {
             OutlinedTextField(newName, { newName = it }, label = { Text("New profile name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(version, { version = it }, label = { Text("Game version (e.g. 01.00)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(version, { version = it }, label = { Text("Game version (e.g. 01.00)") }, keyboardOptions = CodeText, singleLine = true, modifier = Modifier.fillMaxWidth())
             Text("Leave empty to use the version ps4debug-NG reads from the running game (param.sfo); classic ps4debug cannot tell, so enter it from the game's info screen.", style = MaterialTheme.typography.bodySmall)
         }
         if (!error.isNullOrBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("saveError"))

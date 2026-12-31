@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
 
@@ -244,7 +245,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
             GameRequiredBanner()
             Text("Tap a line to open that address in the editor.", style = MaterialTheme.typography.bodySmall, color = dim)
             OutlinedTextField(
-                value = address, onValueChange = vm::setAddress, textStyle = ltr(), label = { Text("Address (hex)") }, singleLine = true,
+                value = address, onValueChange = vm::setAddress, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             WrapRow {
@@ -263,6 +264,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
                         value = patch, onValueChange = vm::setPatch, singleLine = true, enabled = settings.editingEnabled,
                         label = { Text("Bytes at ${Address.format(target!!)}") },
                         textStyle = ltr(MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)),
+                        keyboardOptions = CodeText,
                         modifier = Modifier.weight(1f).testTag("patchBytes"),
                     )
                     Button(onClick = vm::preparePatch, enabled = settings.editingEnabled && connected && selected?.exited == false && patch.isNotBlank(), modifier = Modifier.testTag("patchWrite")) { Text("Write") }

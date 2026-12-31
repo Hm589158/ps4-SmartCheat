@@ -42,9 +42,17 @@ object ValueCodec {
      * (e.g. Int8 "255" == -1).
      */
     fun parse(type: ValueType, text: String): ParsedValue {
-        val t = text.trim()
+        val t = latinNumber(text.trim())
         if (t.isEmpty()) throw ValueParseException("Enter a value")
         return if (type.isFloat) parseFloat(type, t) else parseInt(type, t)
+    }
+
+    /**
+     * Digits, decimal point and minus as other keyboards write them (Arabic, Persian, …). A comma stays an error: it
+     * may separate the decimals or the thousands.
+     */
+    private fun latinNumber(t: String): String = buildString(t.length) {
+        for (c in t) append(if (c.isDigit()) '0' + c.digitToInt() else when (c) { '\u066B' -> '.'; '\u2212' -> '-'; else -> c })
     }
 
     private fun parseInt(type: ValueType, t: String): ParsedValue.IntValue {

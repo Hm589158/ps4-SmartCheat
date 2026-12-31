@@ -26,6 +26,8 @@ final class SmokeTests: XCTestCase {
         // The running game was picked automatically: search the 5000 coins of the demo game.
         showTab("SCANNER")
         type("5000", into: "scanValue")
+        for key in ["-", ".", "5"] { XCTAssertTrue(app.keys[key].exists, "a value cannot be typed without \(key)") }
+        shot("ios_12_value_keyboard")
         tap("firstScan")
         waitFor(text: "Scan 1: ")
         hideKeyboard()

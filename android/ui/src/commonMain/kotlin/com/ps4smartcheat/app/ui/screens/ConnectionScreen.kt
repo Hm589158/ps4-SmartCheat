@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ltr
 
@@ -100,7 +101,7 @@ fun ConnectionScreen(onConnected: () -> Unit) {
             OutlinedTextField(
                 value = host, onValueChange = vm::setHost, textStyle = ltr(), label = { Text("IP address (e.g. 192.168.1.50)") },
                 singleLine = true, enabled = !connected && !connecting, modifier = Modifier.fillMaxWidth().testTag("host"),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
+                keyboardOptions = CodeText.copy(keyboardType = KeyboardType.Uri),
             )
             OutlinedTextField(
                 value = port, onValueChange = vm::setPort, label = { Text("Port (ps4debug-NG default 744)") },

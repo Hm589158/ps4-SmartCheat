@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.ExactText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -184,6 +185,7 @@ fun ProcessesScreen(onOpenScanner: () -> Unit) {
             OutlinedTextField(
                 value = query, onValueChange = vm::setQuery, singleLine = true,
                 label = { Text("Search name, pid, title ID or path") },
+                keyboardOptions = ExactText,
                 modifier = Modifier.fillMaxWidth().testTag("processSearch"),
             )
             LabeledSwitch("Show system processes", showSystem, { showSystem = it }, "System processes (Sce*, NPXS apps) are hidden; writes to them are blocked by default.")

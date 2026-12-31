@@ -1,5 +1,8 @@
 package com.ps4smartcheat.app.platform
 
+import com.ps4smartcheat.app.ui.components.ExactText
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.foundation.text.KeyboardOptions
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ContentResolver
@@ -81,3 +84,5 @@ actual fun rememberOpenFile(onPicked: (TextFile) -> Unit): () -> Unit {
 
 @Composable
 actual fun BackHandler(enabled: Boolean, onBack: () -> Unit) = androidx.activity.compose.BackHandler(enabled, onBack)
+
+actual fun valueKeyboard(float: Boolean): KeyboardOptions = if (float) KeyboardOptions(keyboardType = KeyboardType.Decimal) else ExactText

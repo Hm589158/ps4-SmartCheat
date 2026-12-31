@@ -1,5 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.ExactText
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.GameHeader
 
@@ -153,6 +155,7 @@ fun PatternSearchScreen(onOpen: (Long) -> Unit) {
                 OutlinedTextField(
                     input, { vm.input.value = it }, singleLine = true, enabled = !running,
                     label = { Text(if (kind == PatternKind.BYTES) "Bytes, e.g. 48 8B ?? ?? 89 05" else "Text") },
+                    keyboardOptions = if (kind == PatternKind.BYTES) CodeText else ExactText,
                     modifier = Modifier.fillMaxWidth().testTag("patternInput"),
                     textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = if (kind == PatternKind.BYTES) FontFamily.Monospace else FontFamily.Default)
                         .let { if (kind == PatternKind.BYTES) ltr(it) else it },

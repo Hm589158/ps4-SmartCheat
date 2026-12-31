@@ -20,6 +20,8 @@ All hardware-related items remain **unverified on a real PS4** unless stated oth
 - Buttons that do not fit on a narrow phone move to the next line instead of being squeezed.
 - The keyboard no longer covers the text field you are typing in. The page scrolls to it, and the toolbar and tabs stay in
   place.
+- The keyboard no longer corrects or capitalises addresses, hex bytes, assembly and title IDs.
+- Values can be typed with Arabic and Persian digits.
 - The latency test in Diagnostics measures only the network, not the time the phone needs to draw the screen.
 
 ## 1.0.18

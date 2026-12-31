@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.platform.simpleName
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.ui.appContainer
@@ -750,6 +751,7 @@ private fun TargetCodeCard(
                 minLines = 6,
                 textStyle = ltr(MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)),
                 placeholder = { Text("mov eax, 1000\njmp return", fontFamily = FontFamily.Monospace) },
+                keyboardOptions = CodeText,
                 modifier = Modifier.fillMaxWidth().testTag("injTarget"),
             )
         }

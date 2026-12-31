@@ -1,5 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.platform.valueKeyboard
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.platform.TextFile
 import com.ps4smartcheat.app.platform.write
@@ -283,18 +285,20 @@ fun AddressesScreen(
 
     LazyColumn(Modifier.fillMaxSize().testTag("addressList"), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            when {
-                sel == null || !connected -> GameRequiredBanner()
-                sel.exited -> WarningBanner("${sel.exitedReason}. Values are shown again when the game runs.")
-                else -> GameHeader(sel)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when {
+                    sel == null || !connected -> GameRequiredBanner()
+                    sel.exited -> WarningBanner("${sel.exitedReason}. Values are shown again when the game runs.")
+                    else -> GameHeader(sel)
+                }
+                Text(
+                    "Saved per game. Module-relative entries (e.g. eboot.bin+0x120) and pointer chains follow the game across restarts; " +
+                        "absolute heap addresses are only trusted in the session they were added (use \"Find pointers…\" for those). " +
+                        "Nothing here is written to the PS4 unless you edit or freeze it." +
+                        if (appContainer().phone.runsInBackground) "" else " Frozen values are released when you leave the app.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                "Saved per game. Module-relative entries (e.g. eboot.bin+0x120) and pointer chains follow the game across restarts; " +
-                    "absolute heap addresses are only trusted in the session they were added (use \"Find pointers…\" for those). " +
-                    "Nothing here is written to the PS4 unless you edit or freeze it." +
-                    if (appContainer().phone.runsInBackground) "" else " Frozen values are released when you leave the app.",
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
         if (sel != null) {
             item {
@@ -416,7 +420,7 @@ private fun AddAddressForm(onAdd: (String, ValueType, String) -> Unit) {
     var type by rememberSaveable { mutableStateOf(ValueType.INT32) }
     var label by rememberSaveable { mutableStateOf("") }
     SectionCard("Add address") {
-        OutlinedTextField(address, { address = it.trim() }, textStyle = ltr(), label = { Text("Address (hex)") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("watchAddress"))
+        OutlinedTextField(address, { address = it.trim() }, textStyle = ltr(), keyboardOptions = CodeText, label = { Text("Address (hex)") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("watchAddress"))
         Selector("Value type", ValueType.entries, type, { it.label }, { type = it })
         OutlinedTextField(label, { label = it }, label = { Text("Name (optional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
         Button(onClick = { onAdd(address, type, label) }, enabled = address.isNotBlank(), modifier = Modifier.testTag("watchAdd")) { Text("Add") }
@@ -437,6 +441,7 @@ private fun SaveAsCheat(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
             value, { value = it }, singleLine = true, label = { Text("Cheat value (${row.resolved.entry.type.label})") },
+            keyboardOptions = valueKeyboard(row.resolved.entry.type.isFloat),
             modifier = Modifier.fillMaxWidth().testTag("cheatValue"),
         )
         SaveCheatForm(

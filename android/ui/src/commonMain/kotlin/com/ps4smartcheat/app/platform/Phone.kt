@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.platform
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import okio.Path
 
@@ -63,3 +64,6 @@ expect fun rememberOpenFile(onPicked: (TextFile) -> Unit): () -> Unit
 /** The system's "back" (button or gesture) while [enabled]. */
 @Composable
 expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
+
+/** The keyboard for a value of the game: digits with sign and decimal point for a [float], also letters (0x…) otherwise. */
+expect fun valueKeyboard(float: Boolean): KeyboardOptions

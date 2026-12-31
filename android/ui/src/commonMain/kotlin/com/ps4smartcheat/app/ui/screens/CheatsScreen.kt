@@ -1,5 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.platform.valueKeyboard
+import com.ps4smartcheat.app.ui.components.CodeText
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.platform.TextFile
 import com.ps4smartcheat.app.platform.write
@@ -567,8 +569,8 @@ fun CheatsScreen() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(title, { title = it.uppercase() }, label = { Text("Title ID (e.g. CUSA12345)") }, singleLine = true)
-                    OutlinedTextField(version, { version = it }, label = { Text("Game version (e.g. 01.00)") }, singleLine = true)
+                    OutlinedTextField(title, { title = it.uppercase() }, label = { Text("Title ID (e.g. CUSA12345)") }, keyboardOptions = CodeText, singleLine = true)
+                    OutlinedTextField(version, { version = it }, label = { Text("Game version (e.g. 01.00)") }, keyboardOptions = CodeText, singleLine = true)
                 }
             },
             confirmButton = { TextButton(onClick = { vm.updateProfile(p, name, title, version); editProfile = null }) { Text("Save") } },
@@ -584,7 +586,7 @@ fun CheatsScreen() {
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
-                    OutlinedTextField(value, { value = it }, label = { Text("Replacement value (${e.type.label})") }, singleLine = true)
+                    OutlinedTextField(value, { value = it }, label = { Text("Replacement value (${e.type.label})") }, keyboardOptions = valueKeyboard(e.type.isFloat), singleLine = true)
                 }
             },
             confirmButton = { TextButton(onClick = { vm.updateCheat(p, e, name, value); editCheat = null }) { Text("Save") } },
@@ -609,13 +611,13 @@ private fun GoldHenExportForm(p: CheatProfile, vm: CheatsViewModel, onExport: (S
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("ghxForm")) {
         Text("Export GoldHEN cheat file", style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(gameName, { gameName = it }, label = { Text("Game name (inside the file)") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ghxName"))
-        OutlinedTextField(titleId, { titleId = it }, label = { Text("Title ID") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ghxTitle"))
+        OutlinedTextField(titleId, { titleId = it }, label = { Text("Title ID") }, keyboardOptions = CodeText, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ghxTitle"))
         val t = pre.titleId
         Text(
             if (t == null) "e.g. CUSA05294" else if (t != titleId) "Exported as $t" else "Title ID OK",
             style = MaterialTheme.typography.bodySmall, color = if (t == null && titleId.isNotBlank()) MaterialTheme.colorScheme.error else dim,
         )
-        OutlinedTextField(version, { version = it }, label = { Text("Game version") }, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ghxVersion"))
+        OutlinedTextField(version, { version = it }, label = { Text("Game version") }, keyboardOptions = CodeText, singleLine = true, modifier = Modifier.fillMaxWidth().testTag("ghxVersion"))
         when (val v = pre.version) {
             is GoldHenExporter.VersionCheck.Ok ->
                 Text(if (v.changed) "Exported as ${v.version}" else "Version OK", style = MaterialTheme.typography.bodySmall, color = dim, modifier = Modifier.testTag("ghxVersionNote"))
