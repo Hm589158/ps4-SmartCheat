@@ -20,6 +20,9 @@ trap 'echo quit >&3 || true; exec 3>&-; wait || true' EXIT
 for _ in $(seq 60); do grep -q listening "$OUT/mock.log" && break; sleep 1; done
 grep listening "$OUT/mock.log"
 
+# A clean start: the app keeps its tabs and address lists.
+xcrun simctl uninstall booted com.ps4smartcheat.app 2>/dev/null || true
+
 TEST_RUNNER_MOCK_PORT=$PORT TEST_RUNNER_SCREENSHOTS="$OUT/screenshots" \
   xcodebuild test-without-building -project SmartCheat.xcodeproj -scheme SmartCheat -destination "$DESTINATION" \
   -derivedDataPath "$OUT/derived" -resultBundlePath "$OUT/result-$(date +%s).xcresult"

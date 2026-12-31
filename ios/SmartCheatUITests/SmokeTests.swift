@@ -23,7 +23,7 @@ final class SmokeTests: XCTestCase {
         shot("ios_02_connected")
 
         // The running game was picked automatically: search the 5000 coins of the demo game.
-        tap("tabChip-SCANNER")
+        showTab("SCANNER")
         type("5000", into: "scanValue")
         tap("firstScan")
         waitFor(text: "Scan 1: ")
@@ -45,8 +45,17 @@ final class SmokeTests: XCTestCase {
         app.activate()
         waitFor(text: "127.0.0.1 · eboot.bin")
         shot("ios_06_returned")
-        tap("tabChip-CONNECT")
+        showTab("CONNECT")
         waitFor(text: "Connected")
+
+        // The link to a server on the same Mac, for the record.
+        tap("newTab")
+        waitFor(id: "toolLauncher")
+        tap("tool-DIAGNOSTICS")
+        tap("pingTest")
+        waitFor(id: "pingResult")
+        print("Latency test: \(element("pingResult").label)")
+        shot("ios_10_diagnostics")
     }
 
     /// The watchpoint waits for a hit that never comes here; leaving the app must release the game.
@@ -70,7 +79,7 @@ final class SmokeTests: XCTestCase {
     /// Saving a file goes through the system's own dialog.
     func testExportOpensTheFilesDialog() {
         connect()
-        tap("tabChip-ADDRESSES")
+        showTab("ADDRESSES")
         tap("addManual")
         type("500120", into: "watchAddress")
         tap("watchAdd")
@@ -87,6 +96,7 @@ final class SmokeTests: XCTestCase {
     // MARK: - Steps
 
     private func connect() {
+        showTab("CONNECT") // the tabs of the previous test are still there
         waitFor(id: "connect")
         shot("ios_01_start")
         type("127.0.0.1", into: "host")
@@ -94,6 +104,12 @@ final class SmokeTests: XCTestCase {
         tap("connect")
         waitFor(text: "granted")
         waitFor(text: "127.0.0.1 · eboot.bin")
+    }
+
+    /// Switches to an open tab through the page that shows all of them: in the strip it may be out of sight.
+    private func showTab(_ tool: String) {
+        tap("tabCount")
+        tap("overviewCard-\(tool)")
     }
 
     private func element(_ id: String) -> XCUIElement {

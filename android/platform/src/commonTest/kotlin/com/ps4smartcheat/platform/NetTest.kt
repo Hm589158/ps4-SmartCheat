@@ -104,4 +104,39 @@ class NetTest {
         assertTrue(v4("::1").isLoopback && v4("fe80::1").isLinkLocal)
         assertEquals("192.168.1.5", v4("192.168.1.5").hostAddress)
     }
+
+    /** The app waits for a reply most of the time: it must notice it when it arrives, not when its next look is due. */
+    @Test
+    fun aReplyWakesTheReaderAtOnce() {
+        val rounds = 20
+        ServerSocket(0, InetAddress.LOOPBACK).use { server ->
+            val t = thread("replies") {
+                val s = server.accept().apply { tcpNoDelay = true }
+                val b = ByteArray(1)
+                repeat(rounds) {
+                    s.inputStream.read(b, 0, 1)
+                    val due = nanoTime() + 5_000_000 // not a sleep: some systems stretch short ones
+                    while (nanoTime() < due) { /* busy */ }
+                    s.outputStream.write(b, 0, 1)
+                }
+                s.close()
+            }
+            val times = Socket().use { c ->
+                c.tcpNoDelay = true
+                c.soTimeout = 5_000
+                c.connect(InetAddress.LOOPBACK, server.localPort, 2_000)
+                val b = ByteArray(1)
+                List(rounds) {
+                    val t0 = nanoTime()
+                    c.outputStream.write(b, 0, 1)
+                    assertEquals(1, c.inputStream.read(b, 0, 1))
+                    (nanoTime() - t0) / 1_000_000.0
+                }.sorted()
+            }
+            t.join(5_000)
+            println("reply after 5 ms: min ${times.first()} median ${times[rounds / 2]} max ${times.last()} ms")
+            for (ms in listOf(2L, 20L)) { val t0 = nanoTime(); sleep(ms); println("sleep($ms): ${(nanoTime() - t0) / 1_000_000.0} ms") }
+            assertTrue(times[rounds / 2] in 5.0..40.0, "round trips in ms: $times")
+        }
+    }
 }
