@@ -1,14 +1,17 @@
 package com.ps4smartcheat.app.e2e
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.InternalTestApi
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.runSkikoComposeUiTest
+import androidx.compose.ui.test.runInternalSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -22,6 +25,7 @@ import com.ps4smartcheat.app.platform.Phone
 import com.ps4smartcheat.app.platform.Preferences
 import com.ps4smartcheat.app.ui.SmartCheatRoot
 import com.ps4smartcheat.platform.ConcurrentMap
+import com.ps4smartcheat.platform.ConcurrentSet
 import com.ps4smartcheat.platform.createDirectories
 import com.ps4smartcheat.platform.fileSystem
 import com.ps4smartcheat.platform.randomId
@@ -30,6 +34,7 @@ import com.ps4smartcheat.platform.writeBytes
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.StandardTestDispatcher
 import okio.Path
 import org.jetbrains.skia.Image
 import kotlin.test.Test
@@ -40,22 +45,32 @@ import kotlin.test.assertTrue
  * The journeys with the renderer of the iOS app, without a window: on the iOS simulator and, faster to run while
  * working on the app, on a computer. The app is the shared one ([SmartCheatRoot]); the phone below it is [TestPhone].
  */
-@OptIn(ExperimentalTestApi::class)
+@OptIn(ExperimentalTestApi::class, InternalTestApi::class, InternalComposeUiApi::class)
 abstract class SkiaJourneys(private val screenshots: Path?, private val phone: Size = Size(786f, 1704f)) : AppJourneys() { // iPhone 15
     private lateinit var skia: SkikoComposeUiTest
+
+    /** Whether the caller runs on the thread the screens are drawn on. */
+    protected abstract fun onScreenThread(): Boolean
 
     override fun launch(tablet: Boolean, body: () -> Unit) {
         val dir = temporaryDirectory / "journey-${randomId()}"
         val size = if (tablet) Size(2360f, 1640f) else phone // iPad Air
-        runSkikoComposeUiTest(size, Density(2f)) {
+        // StandardTestDispatcher: the screens receive their state on the thread that draws them, as they do in the app.
+        // The default one lets every sender write it on its own thread, and a list computed at that moment stays old.
+        runInternalSkikoComposeUiTest(size.width.toInt(), size.height.toInt(), Density(2f), coroutineDispatcher = StandardTestDispatcher()) {
             skia = this
             compose = this
             container = AppContainer(TestPhone(dir))
             val screen = runOnUiThread { OpenScreen() }
+            // Compose may keep an old screen for good when its state is written on another thread while it is computed.
+            val strayWrites = ConcurrentSet<String>()
+            val watch = Snapshot.registerGlobalWriteObserver { if (!onScreenThread()) strayWrites += it.toString().take(200) }
             setContent { CompositionLocalProvider(LocalLifecycleOwner provides screen) { SmartCheatRoot(container) } }
             try {
                 body()
+                assertEquals(emptyList(), strayWrites.toList(), "state of the screens written on another thread")
             } finally {
+                watch.dispose()
                 runBlocking { container.backend.disconnect() }
                 container.appScope.cancel()
                 fileSystem.deleteRecursively(dir)
