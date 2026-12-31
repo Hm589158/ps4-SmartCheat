@@ -111,3 +111,90 @@ jobs:
             android/app/build/reports/
           retention-days: 3
           if-no-files-found: ignore
+
+  # The iPhone app. macos-15 with its default Xcode 16.4: the newest one the Kotlin version of this project supports well.
+  ios-tests:
+    name: iOS simulator tests (${{ matrix.part }})
+    runs-on: macos-15
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: core
+            tasks: ":platform:iosSimulatorArm64Test :core:iosSimulatorArm64Test"
+          - part: app
+            tasks: ":ui:iosSimulatorArm64Test"
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('android/settings.gradle.kts') }}
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Tests
+        env:
+          SIMCTL_CHILD_SMARTCHEAT_SCREENSHOTS: ${{ github.workspace }}/android/ui/build/journeys/ios
+        run: ./gradlew --no-daemon ${{ matrix.tasks }}
+      - name: Upload screenshots and reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-${{ matrix.part }}-${{ github.sha }}
+          path: |
+            android/ui/build/journeys/ios/*.png
+            android/*/build/reports/tests/
+          retention-days: 7
+          if-no-files-found: warn
+
+  ios-app:
+    name: iOS app (UI test, IPA)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('android/settings.gradle.kts') }}
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+      - name: Build the unsigned IPA and TIPA
+        run: ios/build-ipa.sh 0.0.${{ github.run_number }} ${{ github.run_number }} dist
+      - name: Check the SideStore source
+        run: |
+          python3 .github/scripts/ios-source.py dist/*.ipa https://example.invalid/app.ipa "$GITHUB_REPOSITORY" dist/source.json
+          cat dist/source.json
+      - name: Upload the IPA and TIPA (test build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: PS4-SmartCheat-iOS-${{ github.sha }}
+          path: |
+            dist/*.ipa
+            dist/*.tipa
+          retention-days: 7
+          if-no-files-found: error
+      - name: UI test of the app on the simulator (mock PS4)
+        run: ios/test.sh
+      - name: Upload screenshots and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ui-test-${{ github.sha }}
+          path: |
+            ios/build/screenshots/*.png
+            ios/build/mock.log
+          retention-days: 7
+          if-no-files-found: warn

@@ -152,8 +152,8 @@ fun SettingsScreen(onDiagnostics: () -> Unit = {}, onHelp: () -> Unit = {}) {
             SubHeading("Engine")
             Selector("Backend", BackendPreference.entries, s.scanBackend, { it.label }, { b -> vm.update { it.copy(scanBackend = b) } })
             Text(
-                "Automatic: Turbo Scan → server-side scan (ps4debug-NG) → Android scan, falling back when one is missing. " +
-                    "Float/Double and unknown-initial-value scans use Turbo Scan too (same results as Android; the snapshot stays on the PS4); unaligned scans always run on Android.",
+                "Automatic: Turbo Scan → server-side scan (ps4debug-NG) → scan on the phone, falling back when one is missing. " +
+                    "Float/Double and unknown-initial-value scans use Turbo Scan too (same results as on the phone; the snapshot stays on the PS4); unaligned scans always run on the phone.",
                 style = MaterialTheme.typography.bodySmall, color = dim,
             )
             LabeledSwitch(

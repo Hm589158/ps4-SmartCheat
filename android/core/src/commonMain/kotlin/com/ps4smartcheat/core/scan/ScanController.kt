@@ -386,7 +386,7 @@ class ScanController(
             ScanBackendKind.SERVER -> when {
                 prev.truncated -> "local result list is capped"
                 session.options.backend == BackendPreference.AUTO && serverRefineCost(prev, matcher) >= ScanEngine.estimateRefineCost(prev, session.options.refineSpan, tunedOptions(session, prev, currentRegions).effectiveRefineGap) ->
-                    "Android refine transfers fewer bytes for these candidates"
+                    "refining on the phone transfers fewer bytes for these candidates"
                 else -> null
             }
             ScanBackendKind.CLIENT -> null

@@ -52,6 +52,11 @@ class IosPhone : Phone {
     /** iOS suspends an app a few seconds after it leaves the screen, and its sockets with it. */
     override val runsInBackground: Boolean get() = false
 
+    /** iOS asks for this permission at the first connection, which it blocks until the question is answered. */
+    override val unreachableHint: String =
+        "On iPhone: allow SmartCheat to use the local network (iOS asks once; later in Settings → Privacy & Security → " +
+            "Local Network), then connect again."
+
     override fun preferences(name: String): Preferences = IosPreferences(name)
 
     override fun copyText(label: String, text: String): Boolean {

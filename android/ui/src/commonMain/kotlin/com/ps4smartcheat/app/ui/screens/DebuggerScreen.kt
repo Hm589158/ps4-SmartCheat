@@ -10,6 +10,7 @@ import com.ps4smartcheat.app.ui.components.LeftToRight
 import com.ps4smartcheat.app.ui.components.ltr
 
 import com.ps4smartcheat.app.ui.components.GameRequiredBanner
+import com.ps4smartcheat.app.ui.components.KeepAppOpenNote
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -342,6 +343,7 @@ fun DebuggerScreen(initialAddress: Long?, onOpenCode: (Long) -> Unit) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameRequiredBanner()
+                KeepAppOpenNote("the debugger is detached and the game goes on")
                 if (info != null && !ng) WarningBanner("Breakpoints and stepping need ps4debug-NG.")
                 if (ng && !portOk) WarningBanner(
                     "This ps4debug-NG reports capability level ${info?.capabilities?.capabilityLevel ?: "(none)"}. The debugger needs " +

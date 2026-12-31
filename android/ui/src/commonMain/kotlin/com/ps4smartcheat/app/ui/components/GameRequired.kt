@@ -49,6 +49,16 @@ fun GameRequiredBanner(modifier: Modifier = Modifier) {
     }
 }
 
+/** Shown by tools that need the app on the screen the whole time, on phones that stop it in the background (iOS). */
+@Composable
+fun KeepAppOpenNote(what: String) {
+    if (appContainer().phone.runsInBackground) return
+    Text(
+        "Keep SmartCheat on the screen: $what when you leave the app.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("keepAppOpen"),
+    )
+}
+
 /** An information card with one action. */
 @Composable
 fun ActionBanner(text: String, action: String, modifier: Modifier = Modifier, onAction: () -> Unit) {

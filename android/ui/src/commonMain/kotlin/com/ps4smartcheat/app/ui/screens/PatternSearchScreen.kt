@@ -174,7 +174,7 @@ fun PatternSearchScreen(onOpen: (Long) -> Unit) {
                     Text("${p.bytesDone / (1024 * 1024)} of ${p.bytesTotal / (1024 * 1024)} MiB — ${p.matches} hit(s)", style = MaterialTheme.typography.bodySmall)
                 }
                 ErrorText(error)
-                Text("Read-only: searching never writes to the PS4. Runs on Android over CMD_PROC_READ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Read-only: searching never writes to the PS4. Runs on the phone over CMD_PROC_READ.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         result?.let { res ->

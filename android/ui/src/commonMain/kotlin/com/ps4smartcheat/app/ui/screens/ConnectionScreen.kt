@@ -28,6 +28,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ps4smartcheat.app.data.AppContainer
+import com.ps4smartcheat.app.ui.appContainer
 import com.ps4smartcheat.app.ui.appViewModel
 import com.ps4smartcheat.app.ui.components.ErrorText
 import com.ps4smartcheat.app.ui.components.KeyValue
@@ -37,6 +38,8 @@ import com.ps4smartcheat.core.backend.BackendException
 import com.ps4smartcheat.core.backend.ConnectionState
 import com.ps4smartcheat.core.protocol.NetworkPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.ps4smartcheat.platform.NoRouteToHostException
+import com.ps4smartcheat.platform.SocketTimeoutException
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -66,7 +69,8 @@ class ConnectionViewModel(private val c: AppContainer) : ViewModel() {
             try {
                 c.backend.connect(c.settings.value.connectOptions())
             } catch (e: BackendException) {
-                _error.value = e.message
+                val unreachable = generateSequence<Throwable>(e) { it.cause }.take(6).any { it is NoRouteToHostException || it is SocketTimeoutException }
+                _error.value = listOfNotNull(e.message, c.phone.unreachableHint.takeIf { unreachable }).joinToString("\n")
                 c.log.error("Connect to $host:$port failed: ${e.message}", notifyUser = false)
             }
         }
@@ -167,7 +171,7 @@ fun ConnectionScreen(onConnected: () -> Unit) {
                         buildList {
                             if (caps.turboResident) add("Turbo (PS4)")
                             if (caps.serverScan) add("Server-side (PS4)")
-                            add("Android")
+                            add("Phone")
                         }.joinToString(" → "),
                     )
                     if (!caps.isNg) WarningBanner(
@@ -175,11 +179,16 @@ fun ConnectionScreen(onConnected: () -> Unit) {
                             "built and tested for (github.com/Pharaoh2k/ps4debug-NG). Classic ps4debug runs in an untested compatibility mode.",
                     )
                     Text(
-                        "The connection stays open while you switch to the game or another app (notification \"Connected to the PS4\"). " +
-                            "If it is lost anyway, the app reconnects when you come back.",
+                        if (appContainer().phone.runsInBackground) {
+                            "The connection stays open while you switch to the game or another app (notification \"Connected to the PS4\"). " +
+                                "If it is lost anyway, the app reconnects when you come back."
+                        } else {
+                            "Keep SmartCheat on the screen while you use it: iOS pauses apps in the background. Leaving the app stops " +
+                                "frozen values and the debugger; the connection comes back when you return."
+                        },
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (caps.isNg && !caps.scanAuthorized) Text("ps4debug-NG detected but the scan handshake failed; scans run on Android.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
+                    if (caps.isNg && !caps.scanAuthorized) Text("ps4debug-NG detected but the scan handshake failed; scans run on the phone.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.tertiary)
                 }
             }
         }

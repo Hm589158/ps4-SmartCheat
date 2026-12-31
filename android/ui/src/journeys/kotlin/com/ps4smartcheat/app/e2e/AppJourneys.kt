@@ -29,6 +29,7 @@ import com.ps4smartcheat.mockserver.MockPs4DebugServer
 import com.ps4smartcheat.platform.ByteBuffer
 import com.ps4smartcheat.platform.ServerSocket
 import com.ps4smartcheat.platform.currentTimeMillis
+import com.ps4smartcheat.platform.fmt
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.platform.simpleName
 import com.ps4smartcheat.platform.sleep
@@ -595,7 +596,7 @@ abstract class AppJourneys {
         shot("39_guide")
     }
 
-    private fun hexBytes(a: Long, n: Int) = server.peek(DemoGame.PID, a, n).joinToString(" ") { "%02X".format(it.toInt() and 0xFF) }
+    private fun hexBytes(a: Long, n: Int) = server.peek(DemoGame.PID, a, n).joinToString(" ") { "%02X".fmt(it.toInt() and 0xFF) }
 
     @Test fun assemblyOnOffPatchChangesTheGameAndIsSaved() = journey {
         connect()

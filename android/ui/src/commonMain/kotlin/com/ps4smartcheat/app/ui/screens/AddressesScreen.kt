@@ -47,6 +47,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ps4smartcheat.app.data.AppContainer
+import com.ps4smartcheat.app.ui.appContainer
 import com.ps4smartcheat.app.ui.appViewModel
 import com.ps4smartcheat.app.ui.components.ErrorText
 import com.ps4smartcheat.app.ui.components.LabeledSwitch
@@ -289,7 +290,8 @@ fun AddressesScreen(
             Text(
                 "Saved per game. Module-relative entries (e.g. eboot.bin+0x120) and pointer chains follow the game across restarts; " +
                     "absolute heap addresses are only trusted in the session they were added (use \"Find pointers…\" for those). " +
-                    "Nothing here is written to the PS4 unless you edit or freeze it.",
+                    "Nothing here is written to the PS4 unless you edit or freeze it." +
+                    if (appContainer().phone.runsInBackground) "" else " Frozen values are released when you leave the app.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }

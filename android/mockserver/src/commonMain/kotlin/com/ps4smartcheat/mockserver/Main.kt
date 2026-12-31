@@ -5,7 +5,7 @@ import com.ps4smartcheat.platform.InetAddress
 import kotlin.random.Random
 
 /**
- * Standalone mock ps4debug server for testing the Android app without a console.
+ * Standalone mock ps4debug server for testing the app without a console.
  *
  *   ./gradlew :mockserver:run --args="7440"
  *
@@ -22,6 +22,7 @@ fun main(args: Array<String>) {
     val port = args.firstOrNull()?.toIntOrNull() ?: 7440
     val bind = args.getOrNull(1) ?: "0.0.0.0"
     val server = MockPs4DebugServer(port, InetAddress.getByName(bind))
+    server.faults.enableNg() // answers like ps4debug-NG with Turbo Scan
     val game = DemoGame.install(server)
     println("Mock ps4debug server listening on $bind:${server.port} (SIMULATED, not a PS4)")
     println("Demo process pid=${game.pid} '${game.name}' coins=5000 at 0x%X".fmt(DemoGame.COINS_ADDRESS))

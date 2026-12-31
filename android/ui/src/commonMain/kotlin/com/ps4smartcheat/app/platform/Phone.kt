@@ -23,6 +23,9 @@ interface Phone {
      */
     val runsInBackground: Boolean
 
+    /** What to check on this phone when the PS4 cannot be reached at all, or null when nothing on the phone blocks it. */
+    val unreachableHint: String? get() = null
+
     /** Connected to [address]: keep the link alive as far as the system allows. */
     fun onConnected(address: String)
     fun onDisconnected()

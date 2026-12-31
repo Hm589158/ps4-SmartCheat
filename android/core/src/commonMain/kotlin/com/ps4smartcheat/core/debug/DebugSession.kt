@@ -483,7 +483,7 @@ class DebugSession private constructor(
             "This ps4debug-NG reports capability level ${level ?: "(none)"}. Watchpoints need level " +
                 "${com.ps4smartcheat.core.model.CapabilityLevel.DEBUG_ATTACH_PORT} or newer (configurable interrupt port, " +
                 "Pharaoh2k/ps4debug-NG PR #1): older builds connect back on port ${DebugProtocol.DEFAULT_INTERRUPT_PORT}, " +
-                "which Android apps cannot open. Nothing was attached — load a newer ps4debug-NG."
+                "which phone apps cannot open. Nothing was attached — load a newer ps4debug-NG."
 
         /** Sends SIGCONT to a process that was stopped (CMD_DEBUG_PROCESS_STOP state 0). Only without a debug session. */
         suspend fun continueProcess(t: ServerScanTransport, pid: Int) {

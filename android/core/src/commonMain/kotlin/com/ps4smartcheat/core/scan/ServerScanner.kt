@@ -25,14 +25,14 @@ import kotlin.coroutines.coroutineContext
 enum class ScanBackendKind(val label: String) {
     TURBO("Turbo Scan (PS4)"),
     SERVER("Server-side scan (PS4)"),
-    CLIENT("Chunked scan (Android)"),
+    CLIENT("Chunked scan (phone)"),
 }
 
 enum class BackendPreference(val label: String) {
     AUTO("Automatic"),
     TURBO("Prefer Turbo Scan"),
     SERVER("Prefer server-side scan"),
-    CLIENT("Android only"),
+    CLIENT("Phone only"),
 }
 
 /** The selected server-side path cannot run this request; the caller falls back to the next backend. */
@@ -80,16 +80,16 @@ class ServerScanner(private val t: ServerScanTransport) {
         /** Null when the request can run server-side ([turbo]: on Turbo Scan), otherwise the reason it cannot. */
         fun ineligibility(matcher: Matcher, options: ScanOptions, first: Boolean, turbo: Boolean = false): String? {
             val type = matcher.type
-            if (type.isFloat && !turbo) return "${type.label} runs on Turbo Scan or Android (the iterative server compare differs)"
-            if (!type.isFloat && typeCode(type) == null) return "${type.label} is compared on Android"
+            if (type.isFloat && !turbo) return "${type.label} runs on Turbo Scan or on the phone (the iterative server compare differs)"
+            if (!type.isFloat && typeCode(type) == null) return "${type.label} is compared on the phone"
             val firstModes = if (turbo) TURBO_FIRST_MODES else setOf(ScanMode.EXACT)
             if (first && matcher.mode !in firstModes) {
                 return "only ${firstModes.joinToString(", ") { it.label.lowercase() }} first scans are offloaded"
             }
-            if (options.effectiveAlignment(type) != type.size) return "unaligned scans run on Android"
+            if (options.effectiveAlignment(type) != type.size) return "unaligned scans run on the phone"
             if (query(matcher, turbo) == null) {
                 return if (type.isFloat && matcher.mode in RANGE_MODES) "no ${type.label} value matches ${matcher.value?.text}"
-                else "${matcher.mode.label} compares run on Android (no verified PS4-side code)"
+                else "${matcher.mode.label} compares run on the phone (no verified PS4-side code)"
             }
             return null
         }
@@ -157,8 +157,8 @@ class ServerScanner(private val t: ServerScanTransport) {
 
         /** Null when an unknown-initial-value snapshot of [type] can be kept on the PS4, otherwise why not. */
         fun snapshotIneligibility(type: ValueType, options: ScanOptions): String? = when {
-            type.size > 8 || (!type.isFloat && typeCode(type) == null) -> "${type.label} snapshots are kept on Android"
-            options.effectiveAlignment(type) != type.size -> "unaligned scans run on Android"
+            type.size > 8 || (!type.isFloat && typeCode(type) == null) -> "${type.label} snapshots are kept on the phone"
+            options.effectiveAlignment(type) != type.size -> "unaligned scans run on the phone"
             else -> null
         }
     }

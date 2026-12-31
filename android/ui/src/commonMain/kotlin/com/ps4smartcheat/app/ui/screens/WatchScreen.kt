@@ -9,6 +9,7 @@ import com.ps4smartcheat.platform.TimeStyle
 import com.ps4smartcheat.app.ui.components.ltr
 
 import com.ps4smartcheat.app.ui.components.GameRequiredBanner
+import com.ps4smartcheat.app.ui.components.KeepAppOpenNote
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -302,6 +303,7 @@ fun WatchScreen(initialAddress: Long?, initialSize: Int?, writes: Boolean?, onOp
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 GameRequiredBanner()
+                KeepAppOpenNote("the debugger is detached and the game goes on")
                 if (info != null && !ng) WarningBanner("Watchpoints need ps4debug-NG.")
                 if (ng && !portOk) WarningBanner(
                     "This ps4debug-NG reports capability level ${info?.capabilities?.capabilityLevel ?: "(none)"}. Watchpoints need " +
