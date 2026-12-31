@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -37,6 +36,7 @@ import androidx.lifecycle.viewModelScope
 import com.ps4smartcheat.app.data.AppContainer
 import com.ps4smartcheat.app.data.SelectedProcess
 import com.ps4smartcheat.app.ui.appViewModel
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ErrorText
 import com.ps4smartcheat.app.ui.components.KeyValue
 import com.ps4smartcheat.app.ui.components.LabeledSwitch
@@ -155,7 +155,7 @@ fun ProcessesScreen(onOpenScanner: () -> Unit) {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 Button(onClick = vm::refresh, enabled = !loading && connected) { Text("Refresh") }
                 val sel = selected
                 if (sel != null && !sel.exited) OutlinedButton(onClick = onOpenScanner) { Text("Scan ${sel.name}") }

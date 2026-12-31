@@ -5,6 +5,7 @@ import com.ps4smartcheat.platform.ioDispatcher
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.ui.appContainer
 import com.ps4smartcheat.platform.currentTimeMillis
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -358,11 +359,11 @@ fun DebuggerScreen(initialAddress: Long?, onOpenCode: (Long) -> Unit) {
                 status?.let { Text(it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("dbgStatus")) }
                 if (phase == DebugPhase.PAUSED) {
                     Text("The game is paused. It resumes by itself in $idleLeft s.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WrapRow {
                         Button(onClick = vm::step, enabled = !busy, modifier = Modifier.testTag("dbgStep")) { Text("Step") }
                         OutlinedButton(onClick = vm::stepOverOnce, enabled = !busy, modifier = Modifier.testTag("dbgStepOver")) { Text("Step over") }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WrapRow {
                         OutlinedButton(onClick = vm::traceMore, enabled = !busy, modifier = Modifier.testTag("dbgTraceMore")) { Text("Trace $traceSteps") }
                         OutlinedButton(onClick = vm::resume, modifier = Modifier.testTag("dbgResume")) { Text("Resume game") }
                     }

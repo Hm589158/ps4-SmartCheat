@@ -1,10 +1,10 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ltr
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -108,7 +108,7 @@ fun ConnectionScreen(onConnected: () -> Unit) {
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
             )
             ErrorText(error)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WrapRow {
                 if (connected) {
                     OutlinedButton(onClick = vm::disconnect) { Text("Disconnect") }
                     Button(onClick = onConnected) { Text("Processes") }

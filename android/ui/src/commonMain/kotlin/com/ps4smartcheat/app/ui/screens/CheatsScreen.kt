@@ -6,6 +6,7 @@ import com.ps4smartcheat.app.platform.write
 import com.ps4smartcheat.app.platform.rememberSaveFile
 import com.ps4smartcheat.app.platform.rememberOpenFile
 import androidx.compose.material.icons.filled.Star
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.EmptyState
 
 import androidx.compose.foundation.layout.Arrangement
@@ -446,7 +447,7 @@ fun CheatsScreen() {
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(onClick = { importFile() }) { Text("Import") }
                 OutlinedButton(onClick = { exportAll("smartcheat-cheats.json") }, enabled = profiles.isNotEmpty()) { Text("Export all") }
             }
@@ -504,7 +505,7 @@ fun CheatsScreen() {
                         onDelete = { vm.deleteCheat(p, e) },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     Button(onClick = { vm.validate(p) }, enabled = isCurrentGame) { Text("Validate") }
                     OutlinedButton(
                         onClick = { goldHenProfile = if (goldHenProfile?.id == p.id) null else p },
@@ -519,7 +520,7 @@ fun CheatsScreen() {
                         onDismiss = { goldHenProfile = null },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     if (p.cheats.any { it.isPatch }) {
                         OutlinedButton(onClick = { vm.openCodePatches(p) }, enabled = isCurrentGame, modifier = Modifier.testTag("codeSwitches-${p.name}")) { Text("ON/OFF switches") }
                     }
@@ -661,7 +662,7 @@ private fun GoldHenExportForm(p: CheatProfile, vm: CheatsViewModel, onExport: (S
                 "Corrected title ID and version are saved in the profile.",
             style = MaterialTheme.typography.bodySmall, color = dim,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WrapRow {
             Button(
                 onClick = { vm.prepareGoldHen(p, titleId, version, gameName, credits)?.let(onExport) },
                 enabled = pre.ok, modifier = Modifier.testTag("ghxExport"),
@@ -691,8 +692,8 @@ private fun CheatRow(entry: CheatEntry, check: CheatCheck?, canApply: Boolean, o
                     color = if (check.status.usable) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
                 )
             }
+            if (!entry.isPatch) TextButton(onClick = onApply, enabled = canApply, contentPadding = PaddingValues(0.dp)) { Text(if (check == null) "Validate first" else "Apply") }
         }
-        if (!entry.isPatch) TextButton(onClick = onApply, enabled = canApply) { Text(if (check == null) "Validate first" else "Apply") }
         IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit cheat") }
         IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Delete cheat") }
     }
@@ -720,7 +721,7 @@ private fun GoldHenCard(
         )
         f.notes.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         mismatch?.let { WarningBanner(it) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        WrapRow {
             OutlinedButton(onClick = onCheck, modifier = Modifier.testTag("ghCheck")) { Text("Check") }
             TextButton(onClick = onClose) { Text("Close") }
         }

@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.GameHeader
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -10,7 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -165,7 +165,7 @@ fun PatternSearchScreen(onOpen: (Long) -> Unit) {
                 }
                 LabeledSwitch("Include read-only regions", ro, { vm.includeReadOnly.value = it }, enabled = !running)
                 LabeledSwitch("Include executable regions", ex, { vm.includeExecutable.value = it }, "Code patterns are in executable regions", enabled = !running)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WrapRow {
                     Button(onClick = vm::search, enabled = connected && selected?.exited == false && !running, modifier = Modifier.testTag("patternSearch")) { Text("Search") }
                     if (running) OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
                 }

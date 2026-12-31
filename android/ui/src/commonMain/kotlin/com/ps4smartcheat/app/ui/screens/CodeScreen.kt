@@ -3,6 +3,7 @@ package com.ps4smartcheat.app.ui.screens
 import com.ps4smartcheat.platform.simpleName
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.ui.appContainer
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -402,7 +403,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                 regs?.let { snap ->
                     SectionCard("Registers at the hit") {
                         Column(Modifier.testTag("regCard"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            WrapRow {
                                 com.ps4smartcheat.app.ui.components.StatusPill(if (snap.fromSaved) "saved" else "live hit", com.ps4smartcheat.app.ui.components.Tone.GOOD)
                                 com.ps4smartcheat.app.ui.components.StatusPill("thread ${snap.thread}")
                                 androidx.compose.material3.TextButton(onClick = vm::clearRegisters) { Text("Clear") }
@@ -446,7 +447,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 ins.branchTarget?.let { t -> OutlinedButton(onClick = { vm.follow(t) }) { Text("Follow → ${Address.format(t)}") } }
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WrapRow {
                                 OutlinedButton(onClick = { onInject(ins.address) }, enabled = ins.valid, modifier = Modifier.testTag("codeInject")) { Text("Inject code…") }
                                 OutlinedButton(onClick = { onDebug(ins.address) }, enabled = ins.valid && ng, modifier = Modifier.testTag("codeDebug")) { Text("Breakpoint / trace…") }
                             }
@@ -457,7 +458,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                             )
                             (ins.ripTarget)?.let { t ->
                                 Text("References ${Address.format(t)} ${vm.relative(t)}", style = MaterialTheme.typography.bodySmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                WrapRow {
                                     OutlinedButton(onClick = { onViewMemory(t) }) { Text("Memory") }
                                     OutlinedButton(onClick = { onWatch(t, ins.memory?.size?.takeIf { it in setOf(1, 2, 4, 8) } ?: 4, true) }) { Text("What writes?") }
                                     OutlinedButton(onClick = { vm.findReferences(t) }, enabled = ng) { Text("Code using it") }
@@ -491,7 +492,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                             if (!settings.editingEnabled || !settings.allowNonWritableRegions) {
                                 Text("To switch code ON/OFF enable memory editing and \"Allow writes to non-writable regions\" in Settings.", style = MaterialTheme.typography.bodySmall, color = dim)
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            WrapRow {
                                 Button(onClick = { vm.prepare(true) }, enabled = state == PatchState.OFF && settings.editingEnabled, modifier = Modifier.testTag("codeOn")) { Text("ON (1)") }
                                 OutlinedButton(onClick = { vm.prepare(false) }, enabled = state == PatchState.ON && settings.editingEnabled, modifier = Modifier.testTag("codeOff")) { Text("OFF (0)") }
                                 OutlinedButton(
@@ -521,7 +522,7 @@ fun CodeScreen(initialAddress: Long?, onViewMemory: (Long) -> Unit, onWatch: (Lo
                     }
                 }
                 if (rows.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    WrapRow {
                         OutlinedButton(onClick = { copy(com.ps4smartcheat.core.asm.Listing.Style.FULL) }, modifier = Modifier.testTag("codeCopy")) { Text("Copy listing") }
                         OutlinedButton(onClick = { copy(com.ps4smartcheat.core.asm.Listing.Style.CODE) }, modifier = Modifier.testTag("codeCopyAsm")) { Text("Copy code") }
                     }

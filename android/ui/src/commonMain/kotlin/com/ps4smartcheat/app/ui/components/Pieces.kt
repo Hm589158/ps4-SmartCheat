@@ -2,6 +2,9 @@ package com.ps4smartcheat.app.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +29,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.ps4smartcheat.app.data.SelectedProcess
+
+/** Buttons and labels next to each other. What does not fit moves to the next line, instead of being squeezed on a small phone. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun WrapRow(
+    modifier: Modifier = Modifier,
+    arrangement: Arrangement.Horizontal = Arrangement.spacedBy(8.dp),
+    content: @Composable FlowRowScope.() -> Unit,
+) {
+    FlowRow(modifier, horizontalArrangement = arrangement, itemVerticalAlignment = Alignment.CenterVertically, content = content)
+}
 
 /**
  * The game a tool works on, the same way on every screen: name, pid and title ID on a tinted strip (instead of a

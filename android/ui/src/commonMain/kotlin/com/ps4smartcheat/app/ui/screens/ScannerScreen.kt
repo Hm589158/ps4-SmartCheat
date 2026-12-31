@@ -5,6 +5,7 @@ import com.ps4smartcheat.app.platform.TextFile
 import com.ps4smartcheat.app.platform.rememberSaveFile
 import com.ps4smartcheat.platform.formatLocalTime
 import com.ps4smartcheat.platform.TimeStyle
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.GameHeader
 
 import com.ps4smartcheat.app.ui.components.GameRequiredBanner
@@ -16,7 +17,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.triStateToggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -382,7 +382,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                             " for this same game instance. Values shown as \"prev\" are from that time.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    WrapRow {
                         Button(onClick = vm::resume, enabled = !running, modifier = Modifier.testTag("resumeScan")) { Text("Resume") }
                         TextButton(onClick = vm::discardSaved) { Text("Discard") }
                     }
@@ -431,7 +431,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
                     }
                 }
                 ErrorText(error)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WrapRow {
                     Button(onClick = vm::firstScan, enabled = connected && selected != null && selected?.exited != true && !running, modifier = Modifier.testTag("firstScan")) { Text(if (hasSession) "New scan" else "First scan") }
                     Button(onClick = vm::nextScan, enabled = connected && hasSession && !running, modifier = Modifier.testTag("nextScan")) { Text("Next scan") }
                     if (running) OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
@@ -500,7 +500,7 @@ fun ScannerScreen(onEdit: (Long, ValueType) -> Unit, onPatternSearch: () -> Unit
             }
             if (s.resultCount > 0) {
                 item {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    WrapRow(arrangement = Arrangement.spacedBy(4.dp)) {
                         TextButton(onClick = { vm.goToPage(page - 1) }, enabled = page > 0 && !rowsLoading) { Text("‹ Prev") }
                         Text("Page ${page + 1} / ${vm.pageCount()}")
                         TextButton(onClick = { vm.goToPage(page + 1) }, enabled = page + 1 < vm.pageCount() && !rowsLoading) { Text("Next ›") }
@@ -578,11 +578,10 @@ private fun LazyListScope.memorySectionItems(
                 }
             }
             if (list.isNotEmpty()) MemoryBar(list, states, counts, Modifier.fillMaxWidth().padding(vertical = 4.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            WrapRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 TextButton(onClick = vm::selectSectionsWithResults, enabled = !running && withResults > 0, modifier = Modifier.testTag("sectionsResults")) {
                     Text(if (withResults > 0) "Only sections with results ($withResults)" else "Only sections with results")
                 }
-                Spacer(Modifier.weight(1f))
                 TextButton(onClick = vm::toggleSectionsOpen, modifier = Modifier.testTag("sectionsToggle")) {
                     Text(if (open) "Hide list" else "Choose…")
                     Icon(if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, contentDescription = null)

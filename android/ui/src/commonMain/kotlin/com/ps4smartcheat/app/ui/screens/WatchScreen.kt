@@ -1,6 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
 import kotlin.concurrent.Volatile
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.platform.ioDispatcher
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.platform.currentTimeMillis
@@ -318,7 +319,7 @@ fun WatchScreen(initialAddress: Long?, initialSize: Int?, writes: Boolean?, onOp
         }
         if (phase != WatchPhase.IDLE || error != null) item {
             SectionCard("Session") {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WrapRow {
                     StatusPill(phase.label, phase.tone)
                     if (hits > 0 || running) StatusPill("$hits hit(s) · ${records.size} instruction(s)", modifier = Modifier.testTag("wpHits"))
                 }

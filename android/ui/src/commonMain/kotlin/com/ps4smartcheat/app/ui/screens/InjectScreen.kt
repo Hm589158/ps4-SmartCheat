@@ -3,6 +3,7 @@ package com.ps4smartcheat.app.ui.screens
 import com.ps4smartcheat.platform.simpleName
 import com.ps4smartcheat.platform.hexOf
 import com.ps4smartcheat.app.ui.appContainer
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -913,16 +914,18 @@ private fun InjectionCard(
                     )
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            WrapRow {
                 CavePartKind.entries.forEach { k ->
-                    Text(k.tag, style = mono, color = partColors.getValue(k), fontWeight = FontWeight.SemiBold)
-                    Text(
-                        when (k) { CavePartKind.CODE -> "your code"; CavePartKind.ORIGINAL -> "moved"; CavePartKind.RETURN -> "back"; CavePartKind.BYTES -> "bytes" },
-                        style = MaterialTheme.typography.labelSmall, color = dim,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(k.tag, style = mono, color = partColors.getValue(k), fontWeight = FontWeight.SemiBold)
+                        Text(
+                            when (k) { CavePartKind.CODE -> "your code"; CavePartKind.ORIGINAL -> "moved"; CavePartKind.RETURN -> "back"; CavePartKind.BYTES -> "bytes" },
+                            style = MaterialTheme.typography.labelSmall, color = dim,
+                        )
+                    }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(
                     onClick = { phone.copyText("Assembly", vm.copyText(inj, com.ps4smartcheat.core.asm.Listing.Style.FULL)) },
                     modifier = Modifier.testTag(if (preview) "injCopy" else "injCopy-${a.id}"),
@@ -951,7 +954,7 @@ private fun InjectionCard(
                 ) { Text("Remove (OFF)") }
             }
             if (!preview) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     a.allocation?.let { al -> OutlinedButton(onClick = { vm.requestFree(al) }, enabled = !busy && a.state != InjectionState.ON) { Text("Free memory") } }
                     if (a.allocation == null) TextButton(onClick = { vm.forget(a) }) { Text("Forget") }
                 }

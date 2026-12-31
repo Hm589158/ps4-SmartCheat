@@ -24,6 +24,7 @@ import com.ps4smartcheat.platform.Lock
 import kotlin.random.Random
 import com.ps4smartcheat.platform.withLock
 import com.ps4smartcheat.platform.reverseBytes
+import com.ps4smartcheat.platform.nanoTime
 import com.ps4smartcheat.platform.sleepNanos
 import com.ps4smartcheat.platform.thread
 import com.ps4smartcheat.platform.AtomicInteger
@@ -1230,12 +1231,14 @@ class MockPs4DebugServer(
         override fun write(buffer: ByteArray, offset: Int, length: Int) {
             val bps = faults.linkBytesPerSecond
             if (bps <= 0) { target.write(buffer, offset, length); return }
-            // Pace in 8 KiB pieces *before* sending so the receiver observes the link speed.
+            // Pace in 8 KiB pieces *before* sending so the receiver observes the link speed. Each piece has its own due
+            // time, so a sleep that takes too long (macOS stretches short ones) does not add up.
+            val start = nanoTime()
             var o = offset
             var left = length
             while (left > 0) {
                 val n = minOf(8192, left)
-                sleepNanos(n * 1_000_000_000L / bps)
+                sleepNanos(start + (o - offset + n) * 1_000_000_000L / bps - nanoTime())
                 target.write(buffer, o, n); target.flush()
                 o += n; left -= n
             }

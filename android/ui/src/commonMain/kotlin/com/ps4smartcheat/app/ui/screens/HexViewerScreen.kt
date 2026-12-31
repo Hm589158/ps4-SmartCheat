@@ -1,5 +1,6 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.LeftToRight
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -246,7 +247,7 @@ fun HexViewerScreen(initialAddress: Long?, onOpenEditor: (Long) -> Unit, onDisas
                 value = address, onValueChange = vm::setAddress, textStyle = ltr(), label = { Text("Address (hex)") }, singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            WrapRow {
                 OutlinedButton(onClick = { vm.page(-1) }, enabled = rows.isNotEmpty()) { Text("‹ −256") }
                 Button(onClick = vm::go, enabled = selected != null && connected) { Text("Go") }
                 OutlinedButton(onClick = { vm.page(1) }, enabled = rows.isNotEmpty()) { Text("+256 ›") }

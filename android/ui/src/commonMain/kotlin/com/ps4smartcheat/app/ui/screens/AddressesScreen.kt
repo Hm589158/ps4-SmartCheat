@@ -6,6 +6,7 @@ import com.ps4smartcheat.app.platform.write
 import com.ps4smartcheat.app.platform.rememberSaveFile
 import com.ps4smartcheat.app.platform.rememberOpenFile
 import androidx.compose.material.icons.filled.Place
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.EmptyState
 
 import com.ps4smartcheat.app.ui.components.GameHeader
@@ -300,11 +301,11 @@ fun AddressesScreen(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LabeledSwitch("Live values", live, vm::setLive, "Every ${vm.intervalMs} ms", enabled = connected, tag = "watchLive")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     TextButton(onClick = vm::refresh, enabled = connected && alive) { Text("Refresh") }
                     TextButton(onClick = { showAdd = !showAdd }, modifier = Modifier.testTag("addManual")) { Text(if (showAdd) "Close" else "Add address…") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     TextButton(onClick = { importFile() }) { Text("Import") }
                     TextButton(onClick = { exportFile("smartcheat-addresses-${(sel.titleId ?: sel.name).replace(Regex("[^A-Za-z0-9._-]"), "_")}.json") }, enabled = rows.isNotEmpty()) { Text("Export") }
                 }
@@ -382,14 +383,14 @@ private fun WatchRowView(
                 Text(region, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                 e.module?.let { Text("Saved as ${it.name}+0x${hexOf(it.offset).uppercase()}", style = MaterialTheme.typography.bodySmall) }
                 e.pointer?.let { Text("Pointer: ${it.describe()}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     Button(onClick = onEdit, enabled = r.status.readable) { Text("Edit") }
                     OutlinedButton(onClick = onFreeze, enabled = canWrite && r.status.readable && (row.frozen || row.value != null), modifier = Modifier.testTag("freeze-${e.label}")) {
                         Text(if (row.frozen) "Unfreeze" else "Freeze")
                     }
                     OutlinedButton(onClick = onView, enabled = r.status.readable) { Text("Memory") }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     TextButton(onClick = { onWatch(true) }, enabled = r.status.readable, modifier = Modifier.testTag("whatWrites-${e.label}")) { Text("What writes?") }
                     TextButton(onClick = { onWatch(false) }, enabled = r.status.readable) { Text("What accesses?") }
                 }
@@ -398,7 +399,7 @@ private fun WatchRowView(
                     TextButton(onClick = { onRename(name) }) { Text("Rename") }
                 }
                 if (e.pointer == null) saveForm()
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     if (e.pointer == null) {
                         TextButton(onClick = onPointerScan, enabled = r.status.readable, modifier = Modifier.testTag("pointerScan-${e.label}")) { Text("Find pointers…") }
                     }

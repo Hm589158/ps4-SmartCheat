@@ -17,7 +17,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,6 +35,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.ps4smartcheat.app.data.AppContainer
 import com.ps4smartcheat.app.ui.appViewModel
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.KeyValue
 import com.ps4smartcheat.app.ui.components.SectionCard
 import com.ps4smartcheat.app.ui.components.WarningBanner
@@ -43,10 +43,12 @@ import com.ps4smartcheat.core.backend.ConnectionState
 import com.ps4smartcheat.core.diag.LinkDiagnostics
 import com.ps4smartcheat.core.diag.PingStats
 import com.ps4smartcheat.core.logging.EventLevel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class DiagnosticsViewModel(private val c: AppContainer) : ViewModel() {
     val connection = c.backend.state
@@ -82,7 +84,7 @@ class DiagnosticsViewModel(private val c: AppContainer) : ViewModel() {
                 val a = com.ps4smartcheat.core.diag.ProcessActivity.probe(c.backend, sel.pid, regions)
                 _still.value = a == com.ps4smartcheat.core.diag.Activity.STILL
                 _activity.value = "${sel.name} (pid ${sel.pid}): ${a.label}" + if (_still.value) {
-                    ". A game in a pause menu can look like this too. If the game is frozen after a debugger session or a crash, try Resume."
+                    " A game in a pause menu can look like this too. If the game is frozen after a debugger session or a crash, try Resume."
                 } else ""
                 c.log.info("activity check pid ${sel.pid}: ${a.name}")
             } catch (e: com.ps4smartcheat.core.backend.BackendException) {
@@ -143,7 +145,8 @@ class DiagnosticsViewModel(private val c: AppContainer) : ViewModel() {
         if (_pinging.value || c.backend.state.value !is ConnectionState.Connected) return
         _pinging.value = true
         viewModelScope.launch(c.guard) {
-            try { _ping.value = LinkDiagnostics.ping(c.backend, count = 5) } finally { _pinging.value = false }
+            // Not on the UI thread: drawing the screen would be measured too.
+            try { _ping.value = withContext(Dispatchers.Default) { LinkDiagnostics.ping(c.backend, count = 5) } } finally { _pinging.value = false }
         }
     }
 }
@@ -181,7 +184,7 @@ fun DiagnosticsScreen() {
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Text(report.lines().take(8).joinToString("\n"), fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     Button(onClick = { phone.copyText("Crash report", report) }) { Text("Copy report") }
                     OutlinedButton(onClick = vm::dismissCrash, modifier = Modifier.testTag("crashDismiss")) { Text("Dismiss") }
                 }

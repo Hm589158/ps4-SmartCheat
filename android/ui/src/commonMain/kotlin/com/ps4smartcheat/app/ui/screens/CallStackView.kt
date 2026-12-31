@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.StatusPill
 import com.ps4smartcheat.app.ui.components.Tone
 import com.ps4smartcheat.core.debug.FrameConfidence
@@ -82,10 +83,12 @@ private fun StackRow(
     mono: androidx.compose.ui.text.TextStyle, dim: androidx.compose.ui.graphics.Color, modifier: Modifier,
 ) {
     Column(modifier.fillMaxWidth().padding(vertical = 3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("#$n", style = mono, color = dim)
-            Text(Address.format(address), style = mono)
-            Text(text, style = mono, modifier = Modifier.weight(1f))
+        WrapRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("#$n", style = mono, color = dim)
+                Text(Address.format(address), style = mono)
+                Text(text, style = mono)
+            }
             StatusPill(label, tone)
         }
         if (relative.isNotBlank()) Text("     $relative", style = mono, color = dim)

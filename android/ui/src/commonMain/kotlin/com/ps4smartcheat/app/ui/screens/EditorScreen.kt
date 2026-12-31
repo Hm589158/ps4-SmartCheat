@@ -1,12 +1,12 @@
 package com.ps4smartcheat.app.ui.screens
 
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ltr
 
 import com.ps4smartcheat.app.ui.components.GameRequiredBanner
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -282,7 +282,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
                 modifier = Modifier.fillMaxWidth(),
             )
             Selector("Value type", ValueType.entries, type, { it.label }, vm::setType)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(onClick = vm::read, enabled = selected != null) { Text("Read") }
                 OutlinedButton(onClick = { addr?.let(onViewMemory) }, enabled = selected != null && addr != null, modifier = Modifier.testTag("viewMemory")) { Text("View memory") }
                 OutlinedButton(onClick = vm::addToList, enabled = selected != null && addr != null, modifier = Modifier.testTag("addAddress")) { Text("+ List") }
@@ -297,7 +297,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
                 label = { Text("New value") },
                 keyboardOptions = KeyboardOptions(keyboardType = if (type.isFloat) KeyboardType.Decimal else KeyboardType.Text),
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 Button(onClick = vm::prepareWrite, enabled = selected != null && settings.editingEnabled, modifier = Modifier.testTag("write")) { Text("Write") }
                 OutlinedButton(onClick = vm::restore, enabled = original != null && settings.editingEnabled, modifier = Modifier.testTag("restore")) { Text("Restore") }
                 OutlinedButton(onClick = vm::toggleFreeze, enabled = selected != null && settings.editingEnabled) { Text(if (isFrozen) "Unfreeze" else "Freeze") }
@@ -315,7 +315,7 @@ fun EditorScreen(initialAddress: Long?, initialType: ValueType?, onViewMemory: (
                 undoStack.lastOrNull()?.let { "Last write: ${it.label} at ${Address.format(it.target.address)}" } ?: "No writes in this session.",
                 style = MaterialTheme.typography.bodySmall,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(onClick = { vm.prepareStep(true) }, enabled = undoStack.isNotEmpty() && settings.editingEnabled, modifier = Modifier.testTag("undo")) { Text("Undo (${undoStack.size})") }
                 OutlinedButton(onClick = { vm.prepareStep(false) }, enabled = redoStack.isNotEmpty() && settings.editingEnabled, modifier = Modifier.testTag("redo")) { Text("Redo (${redoStack.size})") }
             }
@@ -397,7 +397,7 @@ internal fun SaveCheatForm(
             Text("Leave empty to use the version ps4debug-NG reads from the running game (param.sfo); classic ps4debug cannot tell, so enter it from the game's info screen.", style = MaterialTheme.typography.bodySmall)
         }
         if (!error.isNullOrBlank()) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("saveError"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        WrapRow {
             Button(onClick = { onSave(name, target?.id, newName, version) }, enabled = !busy, modifier = Modifier.testTag("saveConfirm")) { Text(if (busy) "Saving…" else "Save") }
             TextButton(onClick = onCancel, enabled = !busy) { Text("Cancel") }
             if (busy) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp).testTag("saveBusy"), strokeWidth = 2.dp)

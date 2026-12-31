@@ -234,7 +234,7 @@ class AccessMonitorTest {
     }
 
     @Test fun listenerFallsBackToAFreePortWhenThePreferredOneIsTaken() {
-        ServerSocket(0).use { busy ->
+        ServerSocket(0, InetAddress.LOOPBACK).use { busy -> // the same address: Apple systems allow a port once per address
             InterruptListener.open(busy.localPort, InetAddress.LOOPBACK, legacyPort = null).use { l ->
                 assertTrue(l.port != busy.localPort && l.port > 0)
                 assertEquals(null, l.legacyPort)
@@ -243,7 +243,7 @@ class AccessMonitorTest {
     }
 
     @Test fun listenerReportsAPortThatCannotBeUsed() {
-        ServerSocket(0).use { busy ->
+        ServerSocket(0, InetAddress.LOOPBACK).use { busy -> // the same address: Apple systems allow a port once per address
             try {
                 InterruptListener.openExactly(busy.localPort, InetAddress.LOOPBACK).close(); fail("no exception")
             } catch (e: ListenerUnavailableException) {

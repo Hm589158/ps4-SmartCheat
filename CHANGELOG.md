@@ -17,6 +17,8 @@ All hardware-related items remain **unverified on a real PS4** unless stated oth
 - The interface is now shared with the iPhone app. It looks and works as before.
 - Texts that said a scan runs "on Android" now say "on the phone".
 - The disassembler no longer fails on a few AVX instructions with large memory operands.
+- Buttons that do not fit on a narrow phone move to the next line instead of being squeezed.
+- The latency test in Diagnostics measures only the network, not the time the phone needs to draw the screen.
 
 ## 1.0.18
 

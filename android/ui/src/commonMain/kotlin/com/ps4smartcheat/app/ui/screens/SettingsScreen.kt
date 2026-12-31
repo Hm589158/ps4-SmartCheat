@@ -6,7 +6,6 @@ import com.ps4smartcheat.app.platform.rememberSaveFile
 import com.ps4smartcheat.app.ui.appContainer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,6 +35,7 @@ import com.ps4smartcheat.app.data.AppContainer
 import com.ps4smartcheat.app.data.AppSettings
 import com.ps4smartcheat.app.data.ThemeMode
 import com.ps4smartcheat.app.ui.appViewModel
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.ConfirmDialog
 import com.ps4smartcheat.app.ui.components.LabeledSwitch
 import com.ps4smartcheat.app.ui.components.SectionCard
@@ -191,12 +191,12 @@ fun SettingsScreen(onDiagnostics: () -> Unit = {}, onHelp: () -> Unit = {}) {
 
         // 4. Diagnostics: tools first, the log folded away.
         SectionCard("Diagnostics") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(onClick = onDiagnostics, modifier = Modifier.testTag("openDiagnostics")) { Text("Connection diagnostics") }
                 OutlinedButton(onClick = onHelp) { Text("Guide") }
             }
             Text("Event log: kept in memory only, never uploaded. Export it to attach to a problem report.", style = MaterialTheme.typography.bodySmall, color = dim)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            WrapRow {
                 OutlinedButton(onClick = { showLog = !showLog }, modifier = Modifier.testTag("toggleLog")) { Text(if (showLog) "Hide log" else "Show log (${log.size})") }
                 OutlinedButton(onClick = { saveLog("smartcheat-log.jsonl") }) { Text("Export") }
                 androidx.compose.material3.TextButton(onClick = vm::clearLog) { Text("Clear") }

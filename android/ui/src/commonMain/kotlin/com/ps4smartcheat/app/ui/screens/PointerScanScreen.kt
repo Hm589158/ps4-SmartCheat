@@ -1,6 +1,7 @@
 package com.ps4smartcheat.app.ui.screens
 
 import com.ps4smartcheat.platform.hexOf
+import com.ps4smartcheat.app.ui.components.WrapRow
 import com.ps4smartcheat.app.ui.components.GameHeader
 
 import com.ps4smartcheat.app.ui.components.ltr
@@ -153,7 +154,7 @@ fun PointerScanScreen(initialAddress: Long?, initialType: ValueType?) {
                         modifier = Modifier.testTag("pointerEstimate"),
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                WrapRow {
                     Button(onClick = { vm.start(target, type, depth, maxOffset) }, enabled = connected && alive && !st.running, modifier = Modifier.testTag("pointerStart")) { Text("Find pointers") }
                     if (st.running) OutlinedButton(onClick = vm::cancel) { Text("Cancel") }
                 }
@@ -206,7 +207,7 @@ fun PointerScanScreen(initialAddress: Long?, initialType: ValueType?) {
                         "Candidates that keep passing rise to the top.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WrapRow {
                     OutlinedButton(onClick = vm::saveCandidates, enabled = st.chains.isNotEmpty() && !st.running, modifier = Modifier.testTag("saveCandidates")) { Text("Save ${st.chains.size} as candidates") }
                     if (st.candidates.isNotEmpty()) TextButton(onClick = vm::clearCandidates) { Text("Clear") }
                 }

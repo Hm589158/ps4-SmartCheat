@@ -41,12 +41,12 @@ import kotlin.test.assertTrue
  * working on the app, on a computer. The app is the shared one ([SmartCheatRoot]); the phone below it is [TestPhone].
  */
 @OptIn(ExperimentalTestApi::class)
-abstract class SkiaJourneys(private val screenshots: Path?) : AppJourneys() {
+abstract class SkiaJourneys(private val screenshots: Path?, private val phone: Size = Size(786f, 1704f)) : AppJourneys() { // iPhone 15
     private lateinit var skia: SkikoComposeUiTest
 
     override fun launch(tablet: Boolean, body: () -> Unit) {
         val dir = temporaryDirectory / "journey-${randomId()}"
-        val size = if (tablet) Size(2360f, 1640f) else Size(786f, 1704f) // iPad Air, iPhone 15
+        val size = if (tablet) Size(2360f, 1640f) else phone // iPad Air
         runSkikoComposeUiTest(size, Density(2f)) {
             skia = this
             compose = this
