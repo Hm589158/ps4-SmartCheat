@@ -60,17 +60,18 @@ class LinkTest {
 
     @Test fun userRequestsGoBeforeQueuedBackgroundRequests() = runBlocking {
         connect()
-        server.faults.readDelayMs = 80
+        server.faults.readDelayMs = 150
         val order = CopyOnWriteList<String>()
         // Five background reads (live values, freezes…) queue up; the first one is already running.
         val background = (1..5).map { i ->
             async(Dispatchers.Default + BackgroundRequest) { client.readMemory(DemoGame.PID, DemoGame.COINS_ADDRESS, 4); order += "bg$i" }
         }
         delay(30)
-        val user = async(Dispatchers.Default) { client.readMemory(DemoGame.PID, DemoGame.COINS_ADDRESS, 4); order += "user" }
+        var before = 0 // a slow computer may already be done with some of them
+        val user = async(Dispatchers.Default) { before = order.size; client.readMemory(DemoGame.PID, DemoGame.COINS_ADDRESS, 4); order += "user" }
         (background + user).awaitAll()
         // Only the read already in progress finishes before the user's; the queued ones wait.
-        assertTrue(order.toString(), order.indexOf("user") <= 1)
+        assertTrue("$before done, then $order", order.indexOf("user") <= before + 1)
         assertEquals(6, order.size) // and the background reads still all run
     }
 
