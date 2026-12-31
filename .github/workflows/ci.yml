@@ -36,8 +36,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Core + mock server tests (JVM)
-        run: ./gradlew --no-daemon :core:test :mockserver:build
+      - name: Core and platform tests (JVM)
+        run: ./gradlew --no-daemon :platform:jvmTest :core:test :mockserver:jvmMainClasses
 
       - name: Scan backend benchmark (mock server)
         run: |

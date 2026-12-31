@@ -10,10 +10,11 @@ worked on your console, firmware and debugger version, scan times and the diagno
 cd android
 ./gradlew :core:test                      # required before every commit (no Android SDK needed)
 ./gradlew :app:testDebugUnitTest          # end-to-end UI journeys (Android SDK)
+./gradlew :ui:jvmTest                     # the same journeys with the renderer of the iPhone app
 ./gradlew :mockserver:run --args="7440"   # simulated PS4 for manual testing
 ```
 
-* All protocol, scanning and editing logic lives in `android/core` (pure Kotlin, no Android imports) and is tested
+* All protocol, scanning and editing logic lives in `android/core` (pure Kotlin, no Android or iOS imports) and is tested
   against the independent mock server in `android/mockserver` over real TCP.
 * New protocol commands or packet layouts must be verified in upstream source and documented in
   [docs/PROTOCOL.md](docs/PROTOCOL.md) with the source file. Never guess a layout.

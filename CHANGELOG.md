@@ -2,6 +2,22 @@
 
 All hardware-related items remain **unverified on a real PS4** unless stated otherwise.
 
+## 1.0.19
+
+### SmartCheat for iPhone and iPad
+- The app now runs on iOS 14 and newer, with the same tools as on Android: scanner, address list, editor, disassembler,
+  code caves, pointer scan, watchpoints, debugger, cheat library and GoldHEN export.
+- There are two files to choose from, depending on your iOS version: `.tipa` for TrollStore (stays installed) and `.ipa`
+  for SideStore (renewed every 7 days). [Which one do I need?](docs/IOS.md)
+- iOS stops apps in the background. When you leave SmartCheat, frozen values are released and the debugger lets go of the
+  game, so the game never stays paused. The connection comes back when you return.
+- Tested on the iPhone simulator with a simulated PS4. Not tested on a real iPhone yet, so reports are welcome.
+
+### Android
+- The interface is now shared with the iPhone app. It looks and works as before.
+- Texts that said a scan runs "on Android" now say "on the phone".
+- The disassembler no longer fails on a few AVX instructions with large memory operands.
+
 ## 1.0.18
 
 - Firmware 14.04 and 14.05 are now recognised. SmartCheat supports the same 41 versions as ps4debug-NG 1.3.5, from 5.05

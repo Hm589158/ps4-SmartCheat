@@ -2,13 +2,25 @@
 
 ```
 android/
-  core/        Pure Kotlin/JVM library: protocol client, scanner, editor, cheat library, freeze
+  platform/    What the systems do differently below the interface: sockets, files, locks, threads, the x86 decoder
+  core/        Protocol client, scanner, editor, cheat library, freeze
   mockserver/  Independent mock ps4debug server (tests + standalone simulator)
-  app/         Android app: Jetpack Compose + Material 3, MVVM, StateFlow
+  ui/          The whole interface and its view models (Compose Multiplatform, Material 3, MVVM, StateFlow)
+  app/         Android app: activity, foreground service, resources
+ios/           iPhone app: Xcode project, Swift shell, packaging and UI test
 ```
 
-`core` has no Android dependency, so every algorithm and the real networking client are tested on a
-plain JVM (locally and in CI). `app` is a thin MVVM layer over `core`.
+Everything except `app` and `ios` is Kotlin Multiplatform. Android uses the JVM build, iOS the native one. `core` has no
+Android or iOS dependency, so every algorithm and the real networking client are tested on a plain JVM and again as
+native code. `ui` is a thin MVVM layer over `core`.
+
+What the interface needs from the phone is behind `Phone` in `ui` (files, clipboard, settings, file dialogs, staying
+connected), with one implementation per system. The x86 decoder is iced on both: the Java port on Android, the Rust
+crate through a small C interface (`platform/native/iced`) on iOS. The same tests check both.
+
+iOS suspends an app shortly after it leaves the screen, and its sockets with it. `AppContainer.onAppBackground` runs
+before that, inside a background task: it stops freezes and ends debugger sessions, so the game is resumed and detached.
+`onAppForeground` then checks the link and reconnects if needed. Writes are never repeated.
 
 ## core packages
 
@@ -33,7 +45,7 @@ plain JVM (locally and in CI). `app` is a thin MVVM layer over `core`.
 ## App window: tabs
 
 The app is organised like a browser. `AppContainer.tabs` (a `core.tabs.TabManager`) is the single place that opens,
-focuses, reorders, duplicates and closes tool tabs; the tab list is saved in SharedPreferences (`TabStore`) and
+focuses, reorders, duplicates and closes tool tabs; the tab list is saved in the settings store (`TabStore`) and
 restored at the next start.
 
 * Every tool screen is opened as a tab with `ToolArgs` (address, value type, size, write/access). Links between tools
@@ -56,8 +68,8 @@ restored at the next start.
   no separate NG adapter exists. NG-only commands (scans, assembler, reference search, debugger) run through
   `ServerScanTransport.exclusive` and are only offered when the payload identifies as ps4debug-NG.
 * **Instruction text on the phone.** ps4debug-NG's disassembler returns metadata only, so x86-64 is decoded with
-  iced-x86 (MIT, pure Java); assembling stays on the PS4 (Keystone) so encodings match the target address.
-* **Three scan backends** (Turbo → server-side → Android) selected per step; see docs/PERFORMANCE.md.
+  iced-x86 (MIT); assembling stays on the PS4 (Keystone) so encodings match the target address.
+* **Three scan backends** (Turbo → server-side → phone) selected per step; see docs/PERFORMANCE.md.
   `ServerScanTransport.exclusive` gives strategies framed access to the single connection; Turbo CANCEL uses a
   short side connection.
 * **Requests are serialised** with a mutex; one TCP connection. After a server-side error the session is
@@ -68,7 +80,7 @@ restored at the next start.
 * **Atomic steps:** a cancelled/failed scan step keeps the previous results.
 * **Persistence:** cheats are one JSON file written atomically (temp + rename) in the same format used for export.
   This deviates from the "Room" preference on purpose: the data is a small document tree, the file is the
-  import/export format, and it is testable on the JVM. Settings use SharedPreferences.
+  import/export format, and it is testable on the JVM. Settings use SharedPreferences on Android and NSUserDefaults on iOS.
 * **Safety:** read-only by default (editing switch resets on every app start), system-process write guard,
   non-writable region guard, confirmation dialog for every write, read-back verification, no automatic
   re-application after reconnect, no telemetry, local-network-only hosts.

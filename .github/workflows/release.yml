@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes an APK to GitHub Releases.
+# Publishes the Android APK and the iPhone app (IPA and TIPA, unsigned: the installer signs them) to GitHub Releases.
 #  - Signed release APK when the signing secrets are configured:
 #      SMARTCHEAT_KEYSTORE_BASE64, SMARTCHEAT_KEYSTORE_PASSWORD (required); SMARTCHEAT_KEY_ALIAS (optional when the
 #      keystore holds one key), SMARTCHEAT_KEY_PASSWORD (optional: defaults to the keystore password)
@@ -31,20 +31,20 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  version:
     if: github.event_name != 'workflow_run' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     env:
       TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
       RELEASE_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
       GH_TOKEN: ${{ github.token }}
-      # The keystore secret alone is enough: a PKCS#12 file without a password needs no other secret
-      # (.github/scripts/prepare-keystore.sh).
-      HAS_SIGNING: ${{ secrets.SMARTCHEAT_KEYSTORE_BASE64 != '' }}
-    defaults:
-      run:
-        working-directory: android
+    outputs:
+      tag: ${{ steps.result.outputs.tag }}
+      version: ${{ steps.result.outputs.version }}
+      sha: ${{ steps.result.outputs.sha }}
+      auto: ${{ steps.result.outputs.auto }}
+      skip: ${{ steps.result.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -89,21 +89,90 @@ jobs:
           fi
           echo "VERSION_NAME=${TAG#v}" >> "$GITHUB_ENV"
 
+      - id: result
+        run: |
+          {
+            echo "tag=$TAG"
+            echo "version=${VERSION_NAME:-}"
+            echo "sha=$RELEASE_SHA"
+            echo "auto=${AUTO_RELEASE:-false}"
+            echo "skip=${SKIP_RELEASE:-false}"
+          } >> "$GITHUB_OUTPUT"
+
+  ios:
+    needs: version
+    if: needs.version.outputs.skip != 'true'
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
       - uses: actions/setup-java@v4
-        if: env.SKIP_RELEASE != 'true'
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('android/settings.gradle.kts') }}
+      - run: rustup target add aarch64-apple-ios
+      - name: Build the unsigned IPA and TIPA
+        # iOS wants a plain x.y.z version, so 1.2.0-test.1 is shown as 1.2.0 in the app.
+        run: |
+          VERSION='${{ needs.version.outputs.version }}'
+          ios/build-ipa.sh "${VERSION%%-*}" '${{ github.run_number }}' dist
+          for f in dist/*; do
+            NEW="dist/PS4-SmartCheat-v$VERSION.${f##*.}"
+            [ "$f" = "$NEW" ] || mv "$f" "$NEW"
+          done
+          NAME="PS4-SmartCheat-v$VERSION.ipa"
+          python3 .github/scripts/ios-source.py "dist/$NAME" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ needs.version.outputs.tag }}/$NAME" \
+            "$GITHUB_REPOSITORY" dist/sidestore.json
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: dist/*
+          retention-days: 3
+          if-no-files-found: error
+
+  release:
+    needs: [version, ios]
+    if: needs.version.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
+      VERSION_NAME: ${{ needs.version.outputs.version }}
+      RELEASE_SHA: ${{ needs.version.outputs.sha }}
+      AUTO_RELEASE: ${{ needs.version.outputs.auto }}
+      GH_TOKEN: ${{ github.token }}
+      # The keystore secret alone is enough: a PKCS#12 file without a password needs no other secret
+      # (.github/scripts/prepare-keystore.sh).
+      HAS_SIGNING: ${{ secrets.SMARTCHEAT_KEYSTORE_BASE64 != '' }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.RELEASE_SHA }}
+
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: gradle/actions/setup-gradle@v4
-        if: env.SKIP_RELEASE != 'true'
 
       - name: Tests (release gate)
-        if: env.SKIP_RELEASE != 'true'
         run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug
 
       - name: Build signed release APK
-        if: env.SKIP_RELEASE != 'true' && env.HAS_SIGNING == 'true'
+        if: env.HAS_SIGNING == 'true'
         env:
           SMARTCHEAT_KEYSTORE_BASE64: ${{ secrets.SMARTCHEAT_KEYSTORE_BASE64 }}
           SMARTCHEAT_KEYSTORE_PASSWORD: ${{ secrets.SMARTCHEAT_KEYSTORE_PASSWORD }}
@@ -123,7 +192,7 @@ jobs:
           echo "KIND=release" >> "$GITHUB_ENV"
 
       - name: Build debug-signed TEST APK (no signing secrets)
-        if: env.SKIP_RELEASE != 'true' && env.HAS_SIGNING != 'true'
+        if: env.HAS_SIGNING != 'true'
         run: |
           export SMARTCHEAT_VERSION_NAME="$VERSION_NAME" SMARTCHEAT_VERSION_CODE="${{ github.run_number }}"
           ./gradlew --no-daemon :app:assembleDebug
@@ -137,8 +206,12 @@ jobs:
           mkdir -p dist && cp "$APK" "dist/$OUT"
           echo "KIND=test" >> "$GITHUB_ENV"
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios
+          path: android/dist
+
       - name: Publish GitHub release
-        if: env.SKIP_RELEASE != 'true'
         run: |
           APK_NAME=$(basename dist/*.apk)
           BASE="${VERSION_NAME%%-*}"
@@ -156,13 +229,13 @@ jobs:
             TITLE="PS4 SmartCheat v$BASE · Test build ${BUILD:-${VERSION_NAME#*-}}"; FLAGS="--prerelease"
           fi
           ../.github/scripts/release-notes.sh "$VERSION_NAME" "$KIND" "$APK_NAME" "$RELEASE_SHA" > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" dist/*.apk \
+          gh release create "$TAG" dist/*.apk dist/*.ipa dist/*.tipa dist/sidestore.json \
             --repo "$GITHUB_REPOSITORY" --target "$RELEASE_SHA" \
             --title "$TITLE" --notes-file "$RUNNER_TEMP/notes.md" $FLAGS
 
       - name: Delete older releases
         # Only after the new release exists: keep a single, current release (and remove the old tags with it).
-        if: env.SKIP_RELEASE != 'true' && env.AUTO_RELEASE == 'true'
+        if: env.AUTO_RELEASE == 'true'
         run: |
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
           gh release list --repo "$GITHUB_REPOSITORY" --limit 200 --json tagName --jq '.[].tagName' | while read -r t; do

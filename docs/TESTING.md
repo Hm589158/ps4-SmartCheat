@@ -74,9 +74,20 @@ The mock is an independent implementation of the server side over real TCP, with
 
 Run: `cd android && ./gradlew :core:test` (works without an Android SDK).
 
-## Android — end-to-end UI journey (automated, mock backend)
-`AppJourneyTest` (Robolectric, `./gradlew :app:testDebugUnitTest`, runs in CI) launches the real `MainActivity`
-and drives it like a user against `MockPs4DebugServer` (ps4debug-NG emulation) over TCP: connect → process →
+The same tests also run as native code, the way iOS runs them: `./gradlew :core:iosSimulatorArm64Test` on a Mac (in CI)
+and `./gradlew :core:linuxX64Test` on Linux (needs Rust). `:platform` has its own tests for sockets, files, text
+formatting and both x86 decoders.
+
+## End-to-end UI journeys (automated, mock backend)
+The journeys live once in `android/ui/src/journeys` (`AppJourneys`) and run three ways:
+
+| Where | Command | App |
+|---|---|---|
+| Android (Robolectric), in CI | `./gradlew :app:testDebugUnitTest` | the real `MainActivity` |
+| iOS simulator, in CI | `./gradlew :ui:iosSimulatorArm64Test` | the shared app with the iOS renderer |
+| any computer | `./gradlew :ui:jvmTest` | the same renderer, quick to run while working |
+
+`AppJourneyTest` launches the Android app and drives it like a user against `MockPs4DebugServer` (ps4debug-NG emulation) over TCP: connect → process →
 Turbo first scan → refine → read-only editor → enable editing → confirmed, verified write → restore → save
 cheat → memory viewer → cheat library → settings. It asserts on-screen text and the mock's memory, and saves a
 screenshot per step (`app/build/outputs/roborazzi/`). CI publishes the screenshots and JUnit XML to the
@@ -96,6 +107,12 @@ not a PS4 test.
 ## Android
 `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug` (needs an Android SDK; runs in CI).
 UI tests on a device/emulator are not automated yet.
+
+## iPhone app on the simulator
+`ios/test.sh` (on a Mac, runs in CI) builds the finished app and drives it with XCUITest against the mock server: connect,
+scan, write a value and check it in the mock's memory, leave the app and return, leave it while a watchpoint is armed (the
+game must be released), export a file through the system dialog. The simulator does not enforce the local network
+permission and never suspends an app the way a phone does, so those two need a real iPhone.
 
 ## Manual testing without a PS4
 `./gradlew :mockserver:run --args="7440"` on a computer in the same LAN, then connect the app to that

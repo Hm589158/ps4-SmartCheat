@@ -50,6 +50,7 @@ independent mock ps4debug-NG server in CI only.
 | ps4debug-NG 1.3.5 (current upstream) and the other firmware versions above | supported (same protocol, no firmware-specific code in the app); not yet reported on hardware |
 | Classic / GoldHEN ps4debug | not supported (compatibility mode untested; its server scans are never used) |
 | Android | min SDK 26 (Android 8.0), target SDK 36; used on the owner's phone for the hardware report above |
+| iPhone and iPad | iOS 14.0 or newer; tested on the iOS simulator with the mock server, not yet on a device |
 
 ## Hardware test log
 

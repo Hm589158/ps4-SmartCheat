@@ -1,16 +1,17 @@
 <p align="center">
-  <img src="docs/images/banner.png" alt="PS4 SmartCheat, memory scanner and cheat workbench for the PS4, on Android" width="100%">
+  <img src="docs/images/banner.png" alt="PS4 SmartCheat, memory scanner and cheat workbench for the PS4, on Android and iPhone" width="100%">
 </p>
 
 <p align="center">
   <a href="https://github.com/Hm589158/ps4-SmartCheat/releases/latest"><img src="https://img.shields.io/github/v/release/Hm589158/ps4-SmartCheat?sort=date&style=for-the-badge&label=release&labelColor=0b1f44&color=0070cc" alt="Latest release"></a>
   <a href="#supported-firmware"><img src="https://img.shields.io/badge/PS4_firmware-5.05_to_14.05-0070cc?style=for-the-badge&labelColor=0b1f44" alt="PS4 firmware 5.05 to 14.05"></a>
   <a href="#install"><img src="https://img.shields.io/badge/Android-8.0+-0070cc?style=for-the-badge&labelColor=0b1f44" alt="Android 8.0 or newer"></a>
+  <a href="docs/IOS.md"><img src="https://img.shields.io/badge/iOS-14+-0070cc?style=for-the-badge&labelColor=0b1f44" alt="iOS 14 or newer"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-0070cc?style=for-the-badge&labelColor=0b1f44" alt="GPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hm589158/ps4-SmartCheat/releases/latest"><b>Download the APK</b></a>
+  <a href="https://github.com/Hm589158/ps4-SmartCheat/releases/latest"><b>Download</b></a>
   &nbsp;·&nbsp; <a href="#install">Install</a>
   &nbsp;·&nbsp; <a href="#your-first-cheat">Your first cheat</a>
   &nbsp;·&nbsp; <a href="#what-it-can-do">Features</a>
@@ -21,7 +22,7 @@
 <br>
 
 Find a value in a running PS4 game, change it, track down the code behind it and turn the result into a GoldHEN cheat.
-All of it from an Android phone, with no PC involved.
+All of it from your phone, Android or iPhone.
 
 SmartCheat talks over your home network to [ps4debug-NG](https://github.com/Pharaoh2k/ps4debug-NG), a debugger payload
 running on the console. It is made for offline games and homebrew on a jailbroken PS4 you own.
@@ -39,7 +40,8 @@ running on the console. It is made for offline games and homebrew on a jailbroke
 |:--|:--|
 | A jailbroken PS4 running GoldHEN | [GoldHEN](https://github.com/GoldHEN/GoldHEN) |
 | The latest **ps4debug-NG** payload | [ps4debug-NG releases](https://github.com/Pharaoh2k/ps4debug-NG/releases/latest) |
-| The **SmartCheat** APK | [SmartCheat releases](https://github.com/Hm589158/ps4-SmartCheat/releases/latest) |
+| **SmartCheat** for Android 8.0 or newer | The `.apk` from the [releases](https://github.com/Hm589158/ps4-SmartCheat/releases/latest) |
+| **SmartCheat** for iPhone and iPad | [Pick the file for your iOS version](docs/IOS.md) |
 
 1. Start GoldHEN on the PS4.
 2. Send the ps4debug-NG `.bin` file to your payload loader. The port is usually 9090, 9020 or 9021, depending on the
@@ -153,7 +155,9 @@ Every firmware that ps4debug-NG 1.3.5 supports, 41 in total from **5.05 to 14.05
 
 ## Project status
 
-SmartCheat is in beta. Connecting, scanning and editing have been used on a real PS4 with firmware 11.00. The other tools
+SmartCheat is in beta. Connecting, scanning and editing have been used on a real PS4 with firmware 11.00, from an Android
+phone. The iPhone app is new: it passes its tests on the iPhone simulator, but nobody has reported back from a real
+iPhone yet. The other tools
 and firmware versions have only been tested against the simulated PS4 so far, so reports from real consoles are very
 welcome: [send a hardware report](https://github.com/Hm589158/ps4-SmartCheat/issues/new?template=hardware_report.yml).
 
@@ -163,7 +167,7 @@ welcome: [send a hardware report](https://github.com/Hm589158/ps4-SmartCheat/iss
 
 ## Build it yourself
 
-You need JDK 17 and the Android SDK.
+You need JDK 17 and the Android SDK. The iPhone app also needs a Mac, see [docs/IOS.md](docs/IOS.md#build-it-yourself).
 
 ```bash
 cd android
@@ -172,18 +176,19 @@ cd android
 ./gradlew :mockserver:run --args="7440"   # simulated PS4, to try the app without a console
 ```
 
-`core` holds the protocol, scanners and cheat logic, `app` the Jetpack Compose interface, and `mockserver` the simulated
-PS4. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+`core` holds the protocol, scanners and cheat logic, `ui` the interface shared by both phones (Compose Multiplatform),
+`app` the Android app, `ios` the iPhone app and `mockserver` the simulated PS4. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Documentation
 
 | Using the app | Under the hood |
 |:--|:--|
-| [Code caves](docs/CODE_CAVES.md) | [Architecture](docs/ARCHITECTURE.md) |
-| [Watchpoints and breakpoints](docs/WATCHPOINTS.md) | [Protocol](docs/PROTOCOL.md) |
-| [Compatibility](docs/COMPATIBILITY.md) | [Scan performance](docs/PERFORMANCE.md) |
-| [Changelog](CHANGELOG.md) | [Testing](docs/TESTING.md) |
-| [Roadmap](docs/ROADMAP.md) | [Release signing](docs/RELEASE_SIGNING.md) |
+| [iPhone and iPad](docs/IOS.md) | [Architecture](docs/ARCHITECTURE.md) |
+| [Code caves](docs/CODE_CAVES.md) | [Protocol](docs/PROTOCOL.md) |
+| [Watchpoints and breakpoints](docs/WATCHPOINTS.md) | [Scan performance](docs/PERFORMANCE.md) |
+| [Compatibility](docs/COMPATIBILITY.md) | [Testing](docs/TESTING.md) |
+| [Changelog](CHANGELOG.md) | [Release signing](docs/RELEASE_SIGNING.md) |
+| | [Roadmap](docs/ROADMAP.md) |
 
 ## Credits
 
@@ -194,6 +199,10 @@ PS4. Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 - [GoldHEN](https://github.com/GoldHEN/GoldHEN) and its
   [cheat repository](https://github.com/GoldHEN/GoldHEN_Cheat_Repository).
 - [iced](https://github.com/icedland/iced), the x86-64 decoder behind the disassembler.
+- [Compose Multiplatform](https://github.com/JetBrains/compose-multiplatform) by JetBrains, which lets one interface run
+  on Android and iPhone.
+- [SideStore](https://github.com/SideStore/SideStore) and [TrollStore](https://github.com/opa334/TrollStore), which make
+  the iPhone app installable.
 
 Released under the [GPL-3.0 license](LICENSE). PlayStation and PS4 are trademarks of Sony Interactive Entertainment, which
 is not affiliated with this project.
