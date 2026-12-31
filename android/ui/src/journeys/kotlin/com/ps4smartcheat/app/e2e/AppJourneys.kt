@@ -146,7 +146,13 @@ abstract class AppJourneys {
 
     /** Scrolls [list] to the row tagged [row], waiting until the row exists (results can appear after the summary). */
     private fun scrollTo(list: String, row: String, timeoutMs: Long = 20_000) {
-        waitUntil(timeoutMs) { runCatching { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(row)) }.isSuccess }
+        val errors = LinkedHashMap<String, Throwable>()
+        var tries = 0
+        try {
+            waitUntil(timeoutMs) { tries++; runCatching { compose.onNodeWithTag(list).performScrollToNode(hasTestTag(row)) }.onFailure { errors["${it.simpleName}: ${it.message}"] = it }.isSuccess }
+        } catch (e: Throwable) {
+            throw AssertionError("$row not found in $list after $tries tries: ${errors.keys.joinToString(" | ")}", errors.values.firstOrNull() ?: e)
+        }
     }
 
     private fun backPress() {
